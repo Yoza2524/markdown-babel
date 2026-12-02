@@ -26,7 +26,8 @@ export class CodeLensProvider
   ): vscode.CodeLens[] {
     return parseCodeBlocks(document, this.supportedLanguages).map((block) =>
       new vscode.CodeLens(document.lineAt(block.fenceLine).range, {
-        title: `▶ Run ${block.languageId}`,
+        // title: `▶ Run ${block.languageId}`,
+        title: `▶ Run Cell`,
         command: "md-babel.runCode",
         arguments: [block.languageId, block.fenceLine],
       })

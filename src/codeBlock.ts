@@ -1,11 +1,7 @@
 /** Markdown 代码块执行参数。 */
 export interface CodeBlockOptions {
-  /** 输出格式，当前仅支持 text。 */
-  readonly outputFormat: string;
   /** 是否将结果写回文档。 */
-  readonly writeBack: boolean;
-  /** 是否捕获 stdout；默认为 true。 */
-  readonly captureOutput: boolean;
+  readonly writeBack: boolean
 }
 
 /** Markdown 中解析出的代码块。 */
@@ -30,10 +26,8 @@ export interface OpeningFence {
   readonly options: CodeBlockOptions;
 }
 
-const defaultOptions: CodeBlockOptions = {
-  outputFormat: "text",
-  writeBack: false,
-  captureOutput: true,
+const defaultOptions: CodeBlockOptions = { 
+  writeBack: true,
 };
 
 /** 将围栏参数映射为代码块执行参数。 */
@@ -41,8 +35,6 @@ export function parseCodeBlockOptions(
   rawOptions: Readonly<Record<string, string>>
 ): CodeBlockOptions {
   return {
-    outputFormat: rawOptions["output-format"] ?? defaultOptions.outputFormat,
-    writeBack: rawOptions["write-back"] === "true",
-    captureOutput: rawOptions["capture-output"] !== "false",
+    writeBack: rawOptions["write-back"] !== "false",
   };
 }

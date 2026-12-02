@@ -7,9 +7,13 @@ import { RustLanguage } from "./languages/rust/rustLanguage";
 /** 插件入口。 */
 export function activate(context: vscode.ExtensionContext): void {
   const outputChannel = vscode.window.createOutputChannel("Markdown Babel");
+
+  // 语言加载
   const languages = new Map<string, CodeLanguage>();
+
   const rustLanguage = new RustLanguage(outputChannel);
   languages.set(rustLanguage.languageId, rustLanguage);
+
   const supportedLanguages = new Set(languages.keys());
 
   const helloCommand = vscode.commands.registerCommand(
@@ -72,6 +76,7 @@ export function activate(context: vscode.ExtensionContext): void {
     outputChannel,
     helloCommand,
     runCodeCommand,
+    codeLensProvider,
     codeLensDisposable
   );
 }

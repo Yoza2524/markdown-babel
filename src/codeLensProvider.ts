@@ -2,14 +2,24 @@ import * as vscode from "vscode";
 import { parseCodeBlocks } from "./codeBlockParser";
 
 /** 为受支持语言的 Markdown 代码块提供运行按钮。 */
-export class CodeLensProvider implements vscode.CodeLensProvider {
+export class CodeLensProvider
+  implements vscode.CodeLensProvider, vscode.Disposable
+{
   private readonly changeEventEmitter = new vscode.EventEmitter<void>();
+  private readonly documentChangeListener: vscode.Disposable;
 
   public readonly onDidChangeCodeLenses = this.changeEventEmitter.event;
 
   public constructor(
     private readonly supportedLanguages: ReadonlySet<string>
-  ) {}
+  ) {
+    this.documentChangeListener =
+      vscode.workspace.onDidChangeTextDocument((event) => {
+        if (event.document.languageId === "markdown") {
+          this.changeEventEmitter.fire();
+        }
+      });
+  }
 
   public provideCodeLenses(
     document: vscode.TextDocument
@@ -21,5 +31,10 @@ export class CodeLensProvider implements vscode.CodeLensProvider {
         arguments: [block.languageId, block.fenceLine],
       })
     );
+  }
+
+  public dispose(): void {
+    this.documentChangeListener.dispose();
+    this.changeEventEmitter.dispose();
   }
 }

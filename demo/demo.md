@@ -2,7 +2,7 @@
 
 ## 正常运行
 
-```rust md-babel.output-format=text md-babel.write-back=true md-babel.capture-output
+```rust md-babel.write-back=true
 fn main() {
     println!("hello");
 }

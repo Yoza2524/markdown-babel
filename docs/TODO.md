@@ -17,6 +17,14 @@
   - 影响：同一块可能产生多个子进程，输出交错。
   - 建议方案：按 `document.uri + fenceLine` 维护运行中状态，或全局单任务队列。
 
+## 录屏
+
+- [ ] README 录屏：点击 `▶ Run rust`，在 Output 面板查看 stdout/stderr。
+- [ ] README 录屏：`write-back=true` 首次写回结果，再次运行时替换旧输出块。
+- [ ] README 录屏：`capture-output=false` 写回空输出块。
+- [ ] README 录屏：编译失败时自动打开 Output 面板显示错误。
+- [ ] README 录屏：未支持语言代码块不显示 Run 按钮。
+
 ## 后续功能
 
 - [ ] 支持编译错误和运行错误写回文档。

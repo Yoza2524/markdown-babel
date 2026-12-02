@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { CodeLanguage } from "../codeLanguage";
-import { RustExecutor } from "../../executors/rust/rustExecutor";
+import { RustExecutor } from "./rustExecutor";
 
 /** Rust 语言支持。 */
 export class RustLanguage implements CodeLanguage {

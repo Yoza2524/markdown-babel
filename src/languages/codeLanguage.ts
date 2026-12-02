@@ -1,4 +1,4 @@
-import { CodeExecutor } from "../executors/codeExecutor";
+import { CodeExecutor } from "./codeExecutor";
 
 /** 单个语言的插件支持定义。 */
 export interface CodeLanguage {

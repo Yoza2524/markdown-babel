@@ -17,7 +17,7 @@ export class WriteBackHook implements OutputHook {
     await this.writeOutput(
       context.editor,
       context.codeBlock,
-      context.codeBlock.options.captureOutput ? context.result.stdout : ""
+context.result.stdout
     );
   }
 

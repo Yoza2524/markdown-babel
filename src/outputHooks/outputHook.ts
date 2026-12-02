@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { CodeBlock } from "../codeBlock";
-import { ExecutionResult } from "../executors/codeExecutor";
+import { ExecutionResult } from "../languages/codeExecutor";
 
 /** 输出钩子执行上下文。 */
 export interface OutputHookContext {

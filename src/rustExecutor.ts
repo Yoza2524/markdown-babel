@@ -8,9 +8,9 @@ import * as vscode from "vscode";
 /** 子进程执行结果。 */
 export interface ExecutionResult {
   /** 退出码；Rust 程序正常结束时通常为 0。 */
-  readonly exitCode: number;
-  readonly stdout: string;
-  readonly stderr: string;
+  exitCode: number;
+  stdout: string;
+  stderr: string;
 }
 
 const execFileAsync = promisify(execFile);
@@ -31,6 +31,8 @@ export async function runRustCode(
   await fs.writeFile(sourcePath, code, "utf8");
   outputChannel.appendLine(`[md-babel] 编译 ${sourcePath}`);
 
+  const result: ExecutionResult = { exitCode: 0, stdout: "", stderr: "" };
+
   try {
     await execFileAsync("rustc", [
       sourcePath,
@@ -44,7 +46,8 @@ export async function runRustCode(
       timeout: 10_000,
     });
 
-    return { exitCode: 0, stdout, stderr };
+    result.stdout = stdout;
+    result.stderr = stderr;
   } catch (error) {
     /**
      * execFile 失败可能有两种含义：
@@ -58,10 +61,21 @@ export async function runRustCode(
       stderr?: string;
     };
 
-    return {
-      exitCode: typeof err.code === "number" ? err.code : 1,
-      stdout: err.stdout ?? "",
-      stderr: err.stderr ?? String(error),
-    };
+    result.exitCode = typeof err.code === "number" ? err.code : 1;
+    result.stdout = err.stdout ?? "";
+    result.stderr = err.stderr ?? String(error);
+  } finally {
+    // finally 保证无论编译失败、运行失败还是执行成功，都清理临时目录。
+    try {
+      // recursive: 递归删除目录内文件；force: 目录不存在时不报错。
+      await fs.rm(workDirectory, { recursive: true, force: true });
+    } catch (cleanupError) {
+      // 清理失败只记录日志，不能覆盖真正的 Rust 编译/运行结果。
+      outputChannel.appendLine(
+        `[md-babel] 清理临时目录失败: ${String(cleanupError)}`
+      );
+    }
   }
+
+  return result;
 }

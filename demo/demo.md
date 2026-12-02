@@ -8,11 +8,6 @@ fn main() {
 }
 ```
 
-```md-babel-output
-hello
-
-```
-
 ## 编译错误
 
 ```rust md-babel.output-format=text

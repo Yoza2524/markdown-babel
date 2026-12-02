@@ -1,6 +1,6 @@
 # Markdown Babel 🦀⚡
 
-> “在`.md`文件中快捷执行代码。” \n
+> “在`.md`文件中快捷执行代码。”  
 > ▶️ Run Cell   👈Click Here
 >
 > ``` 神秘的代码类型

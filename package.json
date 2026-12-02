@@ -1,0 +1,39 @@
+{
+  "name": "md-babel",
+  "displayName": "Markdown Babel",
+  "description": "Run Rust code blocks inside Markdown files.",
+  "version": "0.1.0",
+  "publisher": "md-babel-learning",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:markdown"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "md-babel.hello",
+        "title": "Markdown Babel: Hello"
+      },
+      {
+        "command": "md-babel.runRust",
+        "title": "Markdown Babel: Run Rust"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p .",
+    "watch": "tsc -p . --watch"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.96.0",
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.4"
+  }
+}

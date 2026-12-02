@@ -19,6 +19,18 @@
 
 ## 后续功能
 
+- [ ] 支持编译错误和运行错误写回文档。
+  - 现状：仅 stdout 会写回 `md-babel-output`，错误只显示在 Output 面板。
+  - 建议方案：为错误结果提供独立的输出围栏或状态标记，例如 `md-babel-error`，避免把 stderr 混入正常输出。
+
+- [ ] 支持代码块传参并捕获返回结果。
+  - 现状：执行器只接收源码，不接收用户参数；返回结果通过 stdout/exit code 体现。
+  - 可选方案：
+    1. `md-babel.argv-json=["1","2"]`：把 JSON 数组解析为子进程 argv。
+    2. `md-babel.env-json={"KEY":"value"}`：把 JSON 对象注入子进程环境变量。
+    3. `md-babel.stdin=text`：向子进程 stdin 写入内容。
+  - 返回结果：stdout 已可写回文档；后续可增加 `exit-code`、`stderr` 的结构化写回。
+
 - [ ] 优化错误输出展示，将 rustc 编译错误和运行时 stderr 分开显示。
 - [ ] 支持通过配置选择 `rustc` 或 `cargo` 执行方式。
 - [ ] 支持结果可选写回 Markdown。

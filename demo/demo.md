@@ -2,15 +2,20 @@
 
 ## 正常运行
 
-```rust md-babel.output-format=text md-babel.write-back=false md-babel.capture-output
+```rust md-babel.output-format=text md-babel.write-back=true md-babel.capture-output
 fn main() {
     println!("hello");
 }
 ```
 
+```md-babel-output
+hello
+
+```
+
 ## 编译错误
 
-```rust
+```rust md-babel.output-format=text
 fn main() {
     let x: i32 = "string";
 }

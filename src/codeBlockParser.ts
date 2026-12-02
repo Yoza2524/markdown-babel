@@ -1,5 +1,9 @@
 import * as vscode from "vscode";
-import { CodeBlock, OpeningFence } from "./codeBlock";
+import {
+  CodeBlock,
+  OpeningFence,
+  parseCodeBlockOptions,
+} from "./codeBlock";
 
 const argumentPrefix = "md-babel.";
 
@@ -65,7 +69,7 @@ function parseOpeningFence(trimmedText: string): OpeningFence | undefined {
   }
 
   const languageId = tokens[0];
-  const options: Record<string, string> = {};
+  const rawOptions: Record<string, string> = {};
 
   for (const token of tokens.slice(1)) {
     if (!token.startsWith(argumentPrefix)) {
@@ -76,16 +80,16 @@ function parseOpeningFence(trimmedText: string): OpeningFence | undefined {
     const separatorIndex = argument.indexOf("=");
 
     if (separatorIndex === -1) {
-      options[argument] = "true";
+      rawOptions[argument] = "true";
       continue;
     }
 
     const key = argument.slice(0, separatorIndex);
     const value = argument.slice(separatorIndex + 1);
     if (key.length > 0) {
-      options[key] = value;
+      rawOptions[key] = value;
     }
   }
 
-  return { languageId, options };
+  return { languageId, options: parseCodeBlockOptions(rawOptions) };
 }

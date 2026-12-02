@@ -59,6 +59,15 @@ export function activate(context: vscode.ExtensionContext): void {
         `[md-babel] 运行第 ${codeBlock.fenceLine + 1} 行 ${languageId} 代码块`
       );
 
+      const argumentEntries = Object.entries(codeBlock.options);
+      if (argumentEntries.length > 0) {
+        outputChannel.appendLine(
+          `[md-babel] 参数: ${argumentEntries
+            .map(([key, value]) => `${key}=${value}`)
+            .join(", ")}`
+        );
+      }
+
       const result = await language.executor.execute(codeBlock.code);
       outputChannel.appendLine(`stdout:\n${result.stdout}`);
       outputChannel.appendLine(`stderr:\n${result.stderr}`);

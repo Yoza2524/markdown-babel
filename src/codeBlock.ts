@@ -10,4 +10,12 @@ export interface CodeBlock {
   readonly endLine: number;
   /** 源代码。 */
   readonly code: string;
+  /** md-babel 前缀围栏参数。 */
+  readonly options: Readonly<Record<string, string>>;
+}
+
+/** Markdown 开始围栏解析结果。 */
+export interface OpeningFence {
+  readonly languageId: string;
+  readonly options: Record<string, string>;
 }

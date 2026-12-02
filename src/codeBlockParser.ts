@@ -1,5 +1,7 @@
 import * as vscode from "vscode";
-import { CodeBlock } from "./codeBlock";
+import { CodeBlock, OpeningFence } from "./codeBlock";
+
+const argumentPrefix = "md-babel.";
 
 /** 解析 Markdown 中受支持语言的代码块。 */
 export function parseCodeBlocks(
@@ -7,7 +9,7 @@ export function parseCodeBlocks(
   supportedLanguages: ReadonlySet<string>
 ): CodeBlock[] {
   const blocks: CodeBlock[] = [];
-  let currentLanguageId: string | undefined;
+  let currentFence: OpeningFence | undefined;
   let currentStartLine = 0;
   let currentCodeLines: string[] = [];
 
@@ -15,11 +17,14 @@ export function parseCodeBlocks(
     const lineText = document.lineAt(lineNumber).text;
     const trimmedText = lineText.trim();
 
-    if (currentLanguageId === undefined) {
-      const languageId = parseOpeningFence(trimmedText);
+    if (currentFence === undefined) {
+      const openingFence = parseOpeningFence(trimmedText);
 
-      if (languageId !== undefined && supportedLanguages.has(languageId)) {
-        currentLanguageId = languageId;
+      if (
+        openingFence !== undefined &&
+        supportedLanguages.has(openingFence.languageId)
+      ) {
+        currentFence = openingFence;
         currentStartLine = lineNumber + 1;
         currentCodeLines = [];
       }
@@ -29,14 +34,15 @@ export function parseCodeBlocks(
 
     if (trimmedText === "```") {
       blocks.push({
-        languageId: currentLanguageId,
+        languageId: currentFence.languageId,
         fenceLine: currentStartLine - 1,
         startLine: currentStartLine,
         endLine: lineNumber - 1,
         code: currentCodeLines.join("\n"),
+        options: currentFence.options,
       });
 
-      currentLanguageId = undefined;
+      currentFence = undefined;
       currentCodeLines = [];
       continue;
     }
@@ -47,11 +53,39 @@ export function parseCodeBlocks(
   return blocks;
 }
 
-/** 从 ```language 围栏中提取语言标识。 */
-function parseOpeningFence(trimmedText: string): string | undefined {
+/** 解析 ```language md-babel.key=value 形式的开始围栏。 */
+function parseOpeningFence(trimmedText: string): OpeningFence | undefined {
   if (!trimmedText.startsWith("```")) {
     return undefined;
   }
 
-  return trimmedText.slice(3).trim() || undefined;
+  const tokens = trimmedText.slice(3).trim().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) {
+    return undefined;
+  }
+
+  const languageId = tokens[0];
+  const options: Record<string, string> = {};
+
+  for (const token of tokens.slice(1)) {
+    if (!token.startsWith(argumentPrefix)) {
+      continue;
+    }
+
+    const argument = token.slice(argumentPrefix.length);
+    const separatorIndex = argument.indexOf("=");
+
+    if (separatorIndex === -1) {
+      options[argument] = "true";
+      continue;
+    }
+
+    const key = argument.slice(0, separatorIndex);
+    const value = argument.slice(separatorIndex + 1);
+    if (key.length > 0) {
+      options[key] = value;
+    }
+  }
+
+  return { languageId, options };
 }

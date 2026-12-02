@@ -2,18 +2,13 @@ import * as vscode from "vscode";
 import { CodeLensProvider } from "./codeLensProvider";
 import { parseCodeBlocks } from "./codeBlockParser";
 import { createOutputHooks } from "./outputHooks/createOutputHooks";
-import { CodeLanguage } from "./languages/codeLanguage";
-import { RustLanguage } from "./languages/rust/rustLanguage";
+import { createCodeLanguages } from "./languages/createCodeLanguages";
 
 /** 插件入口。 */
 export function activate(context: vscode.ExtensionContext): void {
   const outputChannel = vscode.window.createOutputChannel("Markdown Babel");
 
-  // 语言加载
-  const languages = new Map<string, CodeLanguage>();
-
-  const rustLanguage = new RustLanguage(outputChannel);
-  languages.set(rustLanguage.languageId, rustLanguage);
+  const languages = createCodeLanguages(outputChannel);
 
   const supportedLanguages = new Set(languages.keys());
   const outputHooks = createOutputHooks();

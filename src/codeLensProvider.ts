@@ -1,12 +1,7 @@
 import * as vscode from "vscode";
 import { parseCodeBlocks } from "./codeBlockParser";
 
-/**
- * 为所有受支持语言的代码块提供 Run 按钮。
- *
- * 后端类比：这是通用视图适配器，不关心具体语言。
- * 语言差异通过 supportedLanguages 注入。
- */
+/** 为受支持语言的 Markdown 代码块提供运行按钮。 */
 export class CodeLensProvider implements vscode.CodeLensProvider {
   private readonly changeEventEmitter = new vscode.EventEmitter<void>();
 
@@ -19,16 +14,12 @@ export class CodeLensProvider implements vscode.CodeLensProvider {
   public provideCodeLenses(
     document: vscode.TextDocument
   ): vscode.CodeLens[] {
-    return parseCodeBlocks(document, this.supportedLanguages).map(
-      (block) =>
-        new vscode.CodeLens(
-          document.lineAt(block.fenceLine).range,
-          {
-            title: `▶ Run ${block.languageId}`,
-            command: "md-babel.runCode",
-            arguments: [block.languageId, block.fenceLine],
-          }
-        )
+    return parseCodeBlocks(document, this.supportedLanguages).map((block) =>
+      new vscode.CodeLens(document.lineAt(block.fenceLine).range, {
+        title: `▶ Run ${block.languageId}`,
+        command: "md-babel.runCode",
+        arguments: [block.languageId, block.fenceLine],
+      })
     );
   }
 }

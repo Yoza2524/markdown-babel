@@ -15,3 +15,9 @@ fn main() {
     let x: i32 = "string";
 }
 ```
+
+## python
+
+```python
+print("hello")
+```

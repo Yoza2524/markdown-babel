@@ -1,44 +1,25 @@
 import * as vscode from "vscode";
 import { CodeBlock } from "./codeBlock";
 
-/**
- * 从 Markdown 文档解析所有受支持的代码块。
- *
- * 后端类比：协议解析器。它不理解业务语义，只负责把文本流
- * 解析成结构化消息 CodeBlock。
- */
+/** 解析 Markdown 中受支持语言的代码块。 */
 export function parseCodeBlocks(
   document: vscode.TextDocument,
   supportedLanguages: ReadonlySet<string>
 ): CodeBlock[] {
   const blocks: CodeBlock[] = [];
-
-  /** 当前代码块的语言；undefined 表示当前不在代码块内。 */
   let currentLanguageId: string | undefined;
-
-  /** 当前代码块的起始行。 */
   let currentStartLine = 0;
-
-  /** 当前代码块内容。扫描期间可变，结束时一次性转成 CodeBlock。 */
   let currentCodeLines: string[] = [];
 
-  for (
-    let lineNumber = 0;
-    lineNumber < document.lineCount;
-    lineNumber++
-  ) {
+  for (let lineNumber = 0; lineNumber < document.lineCount; lineNumber++) {
     const lineText = document.lineAt(lineNumber).text;
     const trimmedText = lineText.trim();
 
-    // 当前不在代码块内：尝试识别 ```language
     if (currentLanguageId === undefined) {
-      const openingLanguage = parseOpeningFence(trimmedText);
+      const languageId = parseOpeningFence(trimmedText);
 
-      if (
-        openingLanguage !== undefined &&
-        supportedLanguages.has(openingLanguage)
-      ) {
-        currentLanguageId = openingLanguage;
+      if (languageId !== undefined && supportedLanguages.has(languageId)) {
+        currentLanguageId = languageId;
         currentStartLine = lineNumber + 1;
         currentCodeLines = [];
       }
@@ -46,7 +27,6 @@ export function parseCodeBlocks(
       continue;
     }
 
-    // 当前在代码块内：遇到 ``` 表示结束
     if (trimmedText === "```") {
       blocks.push({
         languageId: currentLanguageId,
@@ -67,9 +47,7 @@ export function parseCodeBlocks(
   return blocks;
 }
 
-/**
- * 解析开始围栏，例如 ```rust -> rust。
- */
+/** 从 ```language 围栏中提取语言标识。 */
 function parseOpeningFence(trimmedText: string): string | undefined {
   if (!trimmedText.startsWith("```")) {
     return undefined;

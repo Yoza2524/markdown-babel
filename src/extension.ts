@@ -4,18 +4,9 @@ import { parseCodeBlocks } from "./codeBlockParser";
 import { CodeLanguage } from "./languages/codeLanguage";
 import { RustLanguage } from "./languages/rust/rustLanguage";
 
-/**
- * 插件激活函数。
- */
+/** 插件入口。 */
 export function activate(context: vscode.ExtensionContext): void {
   const outputChannel = vscode.window.createOutputChannel("Markdown Babel");
-
-  /**
-   * 语言注册表。
-   *
-   * 后端类比：类似 Java 的 Map<String, LanguageHandler>。
-   * TypeScript 的 Map 也是泛型容器，尖括号里分别声明 key/value 类型。
-   */
   const languages = new Map<string, CodeLanguage>();
   const rustLanguage = new RustLanguage(outputChannel);
   languages.set(rustLanguage.languageId, rustLanguage);
@@ -35,9 +26,7 @@ export function activate(context: vscode.ExtensionContext): void {
     async (languageId: string, fenceLine: number) => {
       const language = languages.get(languageId);
       if (language === undefined) {
-        await vscode.window.showWarningMessage(
-          `未支持的语言: ${languageId}`
-        );
+        await vscode.window.showWarningMessage(`未支持的语言: ${languageId}`);
         return;
       }
 
@@ -87,7 +76,4 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 }
 
-/**
- * 插件停用钩子。
- */
 export function deactivate(): void {}

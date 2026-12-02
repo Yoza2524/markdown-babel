@@ -1,7 +1,8 @@
 import * as vscode from "vscode";
 import { RustCodeLensProvider } from "./rustCodeLensProvider";
 import { extractRustCodeBlock } from "./rustCodeParser";
-import { runRustCode } from "./rustExecutor";
+import { CodeExecutor } from "./executors/codeExecutor";
+import { RustExecutor } from "./executors/rust/rustExecutor";
 
 /**
  * 插件激活函数。
@@ -10,6 +11,17 @@ import { runRustCode } from "./rustExecutor";
  */
 export function activate(context: vscode.ExtensionContext): void {
   const outputChannel = vscode.window.createOutputChannel("Markdown Babel");
+
+  /**
+   * 执行器注册表。
+   *
+   * 后端类比：接口实现的多态分发表。
+   * 后续新增语言时，只需要创建新的 CodeExecutor 并注册进来。
+   */
+  const executors = new Map<string, CodeExecutor>();
+  const rustExecutor = new RustExecutor(outputChannel);
+  executors.set(rustExecutor.languageId, rustExecutor);
+
   const helloCommand = vscode.commands.registerCommand(
     "md-babel.hello",
     async () => {
@@ -34,12 +46,18 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
       }
 
+      const executor = executors.get("rust");
+      if (executor === undefined) {
+        await vscode.window.showWarningMessage("Rust 执行器未注册");
+        return;
+      }
+
       outputChannel.show(true);
       outputChannel.appendLine(
         `[md-babel] 运行第 ${codeBlock.fenceLine + 1} 行代码块`
       );
 
-      const result = await runRustCode(codeBlock.code, outputChannel);
+      const result = await executor.execute(codeBlock.code);
       outputChannel.appendLine(`stdout:\n${result.stdout}`);
       outputChannel.appendLine(`stderr:\n${result.stderr}`);
       outputChannel.appendLine(`exit code: ${result.exitCode}\n`);

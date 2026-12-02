@@ -32,6 +32,17 @@
 
 ---
 
+## 依赖 & 构建
+
+```shell
+npm install
+npm run compile
+# ---
+npx @vscode/vsce package
+```
+
+---
+
 ## License
 
 [MIT](./LICENSE) - 随便用😋。

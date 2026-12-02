@@ -2,11 +2,6 @@
 
 ## 待修复
 
-- [ ] 修复 `RustCodeLensProvider` 中 `onDidChangeTextDocument` 监听器的生命周期管理问题。
-  - 现状：监听器未保存返回的 `Disposable`，也未加入 `context.subscriptions`。
-  - 影响：插件重载/停用后可能残留事件监听器，导致重复触发或内存泄漏。
-  - 建议方案：让 `RustCodeLensProvider` 实现 `vscode.Disposable`，在 `dispose()` 中释放文档监听器和 `EventEmitter`，并将 provider 加入 `context.subscriptions`。
-
 - [ ] 支持取消正在运行的 Rust 进程。
   - 现状：仅有 10 秒超时，没有用户主动取消入口。
   - 影响：死循环程序最多运行 10 秒，用户无法立即停止。
@@ -25,6 +20,50 @@
 - [ ] README 录屏：编译失败时自动打开 Output 面板显示错误。
 - [ ] README 录屏：未支持语言代码块不显示 Run 按钮。
 
+## 架构演进
+
+- [ ] 语言专属参数解析。
+  - 目标：通用 parser 只负责解析 `md-babel.*` 键值对，不理解参数语义。
+  - 方案：每种语言在 `src/languages/<language>/` 下定义自己的 options schema，并把 raw options 转成强类型参数。
+  - 示例：
+    - Rust：`md-babel.edition=2021`、`md-babel.profile=release`
+    - Python：`md-babel.venv=.venv`、`md-babel.python-path=python3`
+  - 说明：`write-back`、`output-format`、`capture-output` 等全局行为仍由通用层处理。
+
+- [ ] 语言专属输出钩子。
+  - 目标：在全局输出钩子基础上，允许每种语言追加或覆盖自己的 hooks。
+  - 方案：`CodeLanguage` 增加可选的 `outputHooks`，缺省使用全局钩子链。
+  - 组合方式：
+    1. 全局 hooks 提供通用行为，例如 Output 面板展示、stdout 写回。
+    2. 语言 hooks 处理语言差异，例如 rustc 错误转换、Python traceback 格式化。
+    3. 执行时按“全局 hooks + 语言 hooks”的顺序调用，或由语言提供组合器决定顺序。
+  - 约束：避免每种语言重复实现 WriteBackHook、OutputChannelHook 等通用能力。
+
+- [ ] 语言内容统一收敛到 `languages` 目录。
+  - 目标：与具体语言相关的解析、参数、执行器、hooks 和配置都放在 `src/languages/<language>/`。
+  - 建议结构：
+    ```text
+    src/languages/
+    ├── codeLanguage.ts
+    ├── createCodeLanguages.ts
+    ├── rust/
+    │   ├── rustLanguage.ts
+    │   ├── rustExecutor.ts
+    │   ├── rustOptions.ts
+    │   └── outputHooks/
+    └── python/
+        ├── pythonLanguage.ts
+        ├── pythonExecutor.ts
+        ├── pythonOptions.ts
+        └── outputHooks/
+    ```
+  - 说明：`src/executors/rust/` 后续可迁移到 `src/languages/rust/`，保持语言相关实现内聚。
+
+- [ ] 执行器接收语言专属参数。
+  - 目标：`CodeExecutor` 不再只接收源码，而是接收 `code + languageOptions`。
+  - 方案：`execute(code: string, options: LanguageOptions): Promise<ExecutionResult>`。
+  - 说明：LanguageOptions 需要区分全局 options 和语言专属 options，避免类型污染。
+
 ## 后续功能
 
 - [ ] 支持编译错误和运行错误写回文档。
@@ -41,6 +80,5 @@
 
 - [ ] 优化错误输出展示，将 rustc 编译错误和运行时 stderr 分开显示。
 - [ ] 支持通过配置选择 `rustc` 或 `cargo` 执行方式。
-- [ ] 支持结果可选写回 Markdown。
 - [ ] 支持更多语言的 `CodeExecutor` 策略接口。
 - [ ] 完善单元测试和集成测试。

@@ -2,7 +2,7 @@
 
 ## 正常运行
 
-```rust md-babel.write-back=true
+```rust
 fn main() {
     println!("hello");
 }

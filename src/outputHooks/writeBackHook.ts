@@ -2,7 +2,12 @@ import * as vscode from "vscode";
 import { CodeBlock } from "../codeBlock";
 import { OutputHook, OutputHookContext } from "./outputHook";
 
-const outputFence = "```md-babel-output";
+function createOutputFence(): string {
+  const outputOn = new Date().toISOString();
+  return `${outputFencePrefix} md-babel.outputOn=${outputOn}`;
+}
+
+const outputFencePrefix = "```md-babel-output";
 
 /** 将执行结果写回 Markdown。重复执行时替换已有输出块。 */
 export class WriteBackHook implements OutputHook {
@@ -17,7 +22,7 @@ export class WriteBackHook implements OutputHook {
     await this.writeOutput(
       context.editor,
       context.codeBlock,
-context.result.stdout
+      context.result.stdout
     );
   }
 
@@ -28,6 +33,7 @@ context.result.stdout
   ): Promise<void> {
     const document = editor.document;
     const outputRange = this.findOutputBlockRange(document, codeBlock);
+    const outputFence = createOutputFence();
     const outputLines = [outputFence, ...stdout.split("\n"), "```"];
     const outputText = outputLines.join("\n");
     const edit = new vscode.WorkspaceEdit();
@@ -53,11 +59,11 @@ context.result.stdout
 
     while (lineNumber < document.lineCount) {
       const trimmedText = document.lineAt(lineNumber).text.trim();
-      if (trimmedText.length > 0 && trimmedText !== outputFence) {
+      if (trimmedText.length > 0 && !trimmedText.startsWith(outputFencePrefix)) {
         return undefined;
       }
 
-      if (trimmedText === outputFence) {
+      if (trimmedText.startsWith(outputFencePrefix)) {
         let endLine = lineNumber + 1;
         while (
           endLine < document.lineCount &&

@@ -7,6 +7,7 @@ export class CodeLensProvider
 {
   private readonly changeEventEmitter = new vscode.EventEmitter<void>();
   private readonly documentChangeListener: vscode.Disposable;
+  private readonly documentOpenListener: vscode.Disposable;
 
   public readonly onDidChangeCodeLenses = this.changeEventEmitter.event;
 
@@ -16,6 +17,13 @@ export class CodeLensProvider
     this.documentChangeListener =
       vscode.workspace.onDidChangeTextDocument((event) => {
         if (event.document.languageId === "markdown") {
+          this.changeEventEmitter.fire();
+        }
+      });
+
+    this.documentOpenListener =
+      vscode.workspace.onDidOpenTextDocument((document) => {
+        if (document.languageId === "markdown") {
           this.changeEventEmitter.fire();
         }
       });
@@ -36,6 +44,7 @@ export class CodeLensProvider
 
   public dispose(): void {
     this.documentChangeListener.dispose();
+    this.documentOpenListener.dispose();
     this.changeEventEmitter.dispose();
   }
 }

@@ -1,26 +1,25 @@
 import * as vscode from "vscode";
-import { RustCodeLensProvider } from "./rustCodeLensProvider";
-import { extractRustCodeBlock } from "./rustCodeParser";
-import { CodeExecutor } from "./executors/codeExecutor";
-import { RustExecutor } from "./executors/rust/rustExecutor";
+import { CodeLensProvider } from "./codeLensProvider";
+import { parseCodeBlocks } from "./codeBlockParser";
+import { CodeLanguage } from "./languages/codeLanguage";
+import { RustLanguage } from "./languages/rust/rustLanguage";
 
 /**
  * 插件激活函数。
- *
- * 类比后端：这里相当于服务启动后的初始化钩子。
  */
 export function activate(context: vscode.ExtensionContext): void {
   const outputChannel = vscode.window.createOutputChannel("Markdown Babel");
 
   /**
-   * 执行器注册表。
+   * 语言注册表。
    *
-   * 后端类比：接口实现的多态分发表。
-   * 后续新增语言时，只需要创建新的 CodeExecutor 并注册进来。
+   * 后端类比：类似 Java 的 Map<String, LanguageHandler>。
+   * TypeScript 的 Map 也是泛型容器，尖括号里分别声明 key/value 类型。
    */
-  const executors = new Map<string, CodeExecutor>();
-  const rustExecutor = new RustExecutor(outputChannel);
-  executors.set(rustExecutor.languageId, rustExecutor);
+  const languages = new Map<string, CodeLanguage>();
+  const rustLanguage = new RustLanguage(outputChannel);
+  languages.set(rustLanguage.languageId, rustLanguage);
+  const supportedLanguages = new Set(languages.keys());
 
   const helloCommand = vscode.commands.registerCommand(
     "md-babel.hello",
@@ -31,40 +30,50 @@ export function activate(context: vscode.ExtensionContext): void {
     }
   );
 
-  const runRustCommand = vscode.commands.registerCommand(
-    "md-babel.runRust",
-    async (lineNumber: number) => {
+  const runCodeCommand = vscode.commands.registerCommand(
+    "md-babel.runCode",
+    async (languageId: string, fenceLine: number) => {
+      const language = languages.get(languageId);
+      if (language === undefined) {
+        await vscode.window.showWarningMessage(
+          `未支持的语言: ${languageId}`
+        );
+        return;
+      }
+
       const editor = vscode.window.activeTextEditor;
       if (editor === undefined) {
         await vscode.window.showWarningMessage("请先打开一个 Markdown 文件");
         return;
       }
 
-      const codeBlock = extractRustCodeBlock(editor.document, lineNumber);
-      if (codeBlock === undefined) {
-        await vscode.window.showWarningMessage("未能解析该 Rust 代码块");
-        return;
-      }
+      const codeBlocks = parseCodeBlocks(
+        editor.document,
+        supportedLanguages
+      );
+      const codeBlock = codeBlocks.find(
+        (block) =>
+          block.languageId === languageId && block.fenceLine === fenceLine
+      );
 
-      const executor = executors.get("rust");
-      if (executor === undefined) {
-        await vscode.window.showWarningMessage("Rust 执行器未注册");
+      if (codeBlock === undefined) {
+        await vscode.window.showWarningMessage("未能解析该代码块");
         return;
       }
 
       outputChannel.show(true);
       outputChannel.appendLine(
-        `[md-babel] 运行第 ${codeBlock.fenceLine + 1} 行代码块`
+        `[md-babel] 运行第 ${codeBlock.fenceLine + 1} 行 ${languageId} 代码块`
       );
 
-      const result = await executor.execute(codeBlock.code);
+      const result = await language.executor.execute(codeBlock.code);
       outputChannel.appendLine(`stdout:\n${result.stdout}`);
       outputChannel.appendLine(`stderr:\n${result.stderr}`);
       outputChannel.appendLine(`exit code: ${result.exitCode}\n`);
     }
   );
 
-  const codeLensProvider = new RustCodeLensProvider();
+  const codeLensProvider = new CodeLensProvider(supportedLanguages);
   const codeLensDisposable = vscode.languages.registerCodeLensProvider(
     { language: "markdown", scheme: "file" },
     codeLensProvider
@@ -73,7 +82,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     outputChannel,
     helloCommand,
-    runRustCommand,
+    runCodeCommand,
     codeLensDisposable
   );
 }

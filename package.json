@@ -21,8 +21,8 @@
         "title": "Markdown Babel: Hello"
       },
       {
-        "command": "md-babel.runRust",
-        "title": "Markdown Babel: Run Rust"
+        "command": "md-babel.runCode",
+        "title": "Markdown Babel: Run Code"
       }
     ]
   },

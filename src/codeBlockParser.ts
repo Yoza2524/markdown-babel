@@ -44,6 +44,7 @@ export function parseCodeBlocks(
         endLine: lineNumber - 1,
         code: currentCodeLines.join("\n"),
         options: currentFence.options,
+        rawOptions: currentFence.rawOptions,
       });
 
       currentFence = undefined;
@@ -91,5 +92,9 @@ function parseOpeningFence(trimmedText: string): OpeningFence | undefined {
     }
   }
 
-  return { languageId, options: parseCodeBlockOptions(rawOptions) };
+  return {
+    languageId,
+    rawOptions,
+    options: parseCodeBlockOptions(rawOptions),
+  };
 }

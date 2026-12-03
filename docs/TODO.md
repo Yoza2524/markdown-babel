@@ -2,12 +2,12 @@
 
 ## 待修复
 
-- [ ] 支持取消正在运行的 Rust 进程。
+- [x] 支持取消正在运行的 Rust 进程。
   - 现状：仅有 10 秒超时，没有用户主动取消入口。
   - 影响：死循环程序最多运行 10 秒，用户无法立即停止。
   - 建议方案：引入 `ChildProcess` 句柄和 `CancellationToken` 或状态栏取消按钮。
 
-- [ ] 防止同一代码块并发重复执行。
+- [x] 防止同一代码块并发重复执行。
   - 现状：可以连续点击 Run，多次编译运行。
   - 影响：同一块可能产生多个子进程，输出交错。
   - 建议方案：按 `document.uri + fenceLine` 维护运行中状态，或全局单任务队列。
@@ -20,6 +20,49 @@
 - [ ] README 录屏：编译失败时自动打开 Output 面板显示错误。
 - [ ] README 录屏：未支持语言代码块不显示 Run 按钮。
 
+
+## 运行会话上下文（RunContext）
+
+- [x] 引入贯穿"输入→执行→输出"的单一会话上下文，承载运行期横切状态（取消、计时、并发去重、状态展示）。
+  - 动机：取消进程、防并发重复执行、计算任务用时、错误写回等 TODO 共同缺失的载体。
+  - 形状：
+    - `RunContext`：`key`（`document.uri + fenceLine`，并发去重）、`codeBlock`、`startedAt`、`durationMs`、`token`（CancellationToken）、`registerProcess(child)`、`cancel()`。
+    - 生命周期：一次点击 = 一次 run，由命令层（composition root）创建并持有，参数传递，不做全局单例。
+    - 链路：`runCodeCommand` 创建 `CancellationTokenSource + RunContext` → `executor.execute(code, options, ctx)` → `OutputHookContext` 增加 `runContext` 字段传入 hooks。
+    - UI 闭环：状态栏 `× Stop` 按钮 → `source.cancel()` → executor 在 `token.onCancellationRequested` 时 kill 已注册的子进程。
+  - 纪律：只放"这次 run 的横切状态"；语言专属参数（edition、venv 等）走 `LanguageOptions`，两条线分离，签名 `execute(code, options, ctx)`。
+  - 时机：与"执行器接收语言专属参数"（见下）一起改，一次改完所有调用点。
+  - 落地记录（2026-12-03）：已按 `execute(code, runContext)` 落地取消/计时/去重/状态栏；`LanguageOptions` 并入签名留待"执行器接收语言专属参数"项。
+
+## 体验反馈（2026-12-03）
+
+来源：`docs/开发手记/20261203.md`。逐条评估均成立，按用户设定分为近期与暂缓：
+
+- [ ] 默认执行快捷键（如 Cmd/Ctrl+Enter）。
+  - 现状：`md-babel.runCode` 只能点击 CodeLens 触发，命令签名依赖 CodeLens 传入 `languageId + fenceLine`。
+  - 方案：`package.json` 增加 `contributes.keybindings`；同时命令层支持无参调用路径——从当前光标/选区定位包含它的代码块（复用 `parseCodeBlocks` 查找）。
+  - 说明：核心改动在命令层（无参定位），键位声明本身只是一行配置。
+
+- [x] 执行前源码钩子（pre-execute hook），Rust 实现 `fn main` 自动拼接。
+  - 动机：每个代码块手写 `fn main() {}` 反直觉，org-mode 无此负担。
+  - 方案：与 `outputHooks` 对称新增源码变换钩子链（通用 hooks + 语言 hooks）；Rust 规则：代码已含 `fn main` 则原样执行，否则包一层 `fn main() { ... }`（Rust 允许嵌套 `fn`/`use`，多数场景可行）。
+  - 边界：顶层外层属性（`#![...]`、`#![allow]` 等）不能出现在 `fn` 内，拼接前需提取或降级为不拼接。
+  - 逃逸口：提供参数（如 `md-babel.main=false`，命名待定）关闭拼接。
+
+- [ ] 简化输出围栏。
+  - 现状：```` ```md-babel-output md-babel.outputOn=2026-12-03T08:00:00.000Z ```` 名称、键名、时间格式都过长。
+  - 方案：短语言名 + 纯数字时间戳，例如 ```` ```md-out ts=1733220000 ````。
+  - 约束：新围栏前缀必须保持唯一可识别（`WriteBackHook.findOutputBlockRange` 靠 `startsWith` 匹配），且不得进入 `supportedLanguages`（避免输出块自己渲染 Run 按钮）。
+
+- [ ] 优化报错展示（与"后续功能"的错误写回、错误分离两项联动，不重复展开）。
+  - 现状：非零退出码仅强制弹出 Output 面板，无写回、无编译/运行错误区分。
+
+- [ ] 快捷插入受支持语言的代码块（暂缓）。
+  - 方案：Markdown 补全（CompletionItemProvider，输入 `md-babel` 触发）或编辑器 snippet。
+
+- [ ] 代码提示与校验（长期，暂缓）。
+  - 评估：需要为临时文件挂 rust-analyzer 虚拟文档代理（类似 Jupyter kernel 与 LSP 的桥接），工程量大，单独排期。
+
 ## 架构演进
 
 - [ ] 语言专属参数解析。
@@ -29,6 +72,14 @@
     - Rust：`md-babel.edition=2021`、`md-babel.profile=release`
     - Python：`md-babel.venv=.venv`、`md-babel.python-path=python3`
   - 说明：`write-back`、`output-format`、`capture-output` 等全局行为仍由通用层处理。
+
+- [ ] 文档级默认配置（对应 org-mode buffer 级 `header-args`）。
+  - 动机：在文档开头声明一次配置，作用于全文代码块，避免逐块重复写 `md-babel.*` 参数。
+  - 载体：优先考虑 YAML front-matter（`---` 块，Markdown 原生惯例，GitHub 等渲染器会隐藏）；若不想引入 YAML 解析依赖，可退化为 front-matter 内的 `md-babel.key=value` 简单键值行。
+  - 优先级语义（从低到高）：VS Code 全局设置（当前尚不存在，预留）< 文档头默认 < 块围栏参数，块级胜出。
+  - 语言作用域：支持 `md-babel.rust.*` 之类的语言前缀键（对应 org 的 `header-args:rust`），与语言专属参数解析联动。
+  - 实现位置：`parseCodeBlocks` 预扫描文档头得到 raw 默认值，与块级 raw options 合并（`{...docDefaults, ...blockRaw}`）后再走 `parseCodeBlockOptions`；纯解析层改动，executor 与 hooks 无感知。
+  - 边界：文档头扫描不得产出可执行代码块（front-matter 天然不在 `supportedLanguages` 内）；front-matter 不存在时行为完全退回现状。
 
 - [ ] 语言专属输出钩子。
   - 目标：在全局输出钩子基础上，允许每种语言追加或覆盖自己的 hooks。

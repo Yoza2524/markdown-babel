@@ -23,6 +23,10 @@
       {
         "command": "md-babel.runCode",
         "title": "Markdown Babel: Run Code"
+      },
+      {
+        "command": "md-babel.stopAll",
+        "title": "Markdown Babel: Stop All Runs"
       }
     ]
   },

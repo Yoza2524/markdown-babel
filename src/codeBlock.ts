@@ -18,12 +18,15 @@ export interface CodeBlock {
   readonly code: string;
   /** 解析后的执行参数。 */
   readonly options: CodeBlockOptions;
+  /** 围栏上的原始键值参数；语义由语言层解释（如 rust 的 main）。 */
+  readonly rawOptions: Readonly<Record<string, string>>;
 }
 
 /** Markdown 开始围栏解析结果。 */
 export interface OpeningFence {
   readonly languageId: string;
   readonly options: CodeBlockOptions;
+  readonly rawOptions: Readonly<Record<string, string>>;
 }
 
 const defaultOptions: CodeBlockOptions = { 

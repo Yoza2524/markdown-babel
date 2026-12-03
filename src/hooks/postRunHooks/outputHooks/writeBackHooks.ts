@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { CodeBlock } from "@/codeBlock";
+import { CodeBlock } from "@/codeDiscoverer/codeBlock";
 import { RunContext } from "@/runContext";
 import { Hook } from "@/hooks/hook";
 

@@ -1,6 +1,6 @@
 import { ChildProcess } from "node:child_process";
 import * as vscode from "vscode";
-import { CodeBlock } from "@/codeBlock";
+import { CodeBlock } from "@/codeDiscoverer/codeBlock";
 import { ExecutionResult } from "@/languages/codeExecutor";
 
 

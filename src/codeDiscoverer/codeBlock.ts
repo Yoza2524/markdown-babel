@@ -29,15 +29,12 @@ export interface OpeningFence {
   readonly rawOptions: Readonly<Record<string, string>>;
 }
 
-const defaultOptions: CodeBlockOptions = { 
-  writeBack: true,
-};
-
 /** 将围栏参数映射为代码块执行参数。 */
 export function parseCodeBlockOptions(
   rawOptions: Readonly<Record<string, string>>
 ): CodeBlockOptions {
   return {
+    // 默认为true
     writeBack: rawOptions["write-back"] !== "false",
   };
 }

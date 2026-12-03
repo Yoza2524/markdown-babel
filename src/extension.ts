@@ -1,22 +1,20 @@
 import * as vscode from "vscode";
-import { CodeLensProvider } from "./codeLensProvider";
+import { CodeLensProvider } from "./codeDiscoverer/codeLensProvider";
 import { createCommands } from "./commands/createCommands";
-import { createCodeLanguages } from "./languages/createCodeLanguages";
+import { initCodeLanguages } from "./languages/codeLanguages";
 
 /** 插件入口。 */
 export function activate(context: vscode.ExtensionContext): void {
   const outputChannel = vscode.window.createOutputChannel("Markdown Babel");
-  const languages = createCodeLanguages(outputChannel);
-  const supportedLanguages = new Set(languages.keys());
+  initCodeLanguages(outputChannel);
   const commands = createCommands({
-    languages,
-    supportedLanguages,
     outputChannel,
   });
 
-  const codeLensProvider = new CodeLensProvider(supportedLanguages);
+  // vscode: 注册 CodeLensProvider
+  const codeLensProvider = new CodeLensProvider();
   const codeLensDisposable = vscode.languages.registerCodeLensProvider(
-    { language: "markdown", scheme: "file" },
+    { language: "markdown", scheme: "file" }, // 关注 file://xx.md
     codeLensProvider
   );
 

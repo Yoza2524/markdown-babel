@@ -1,18 +1,22 @@
 import * as vscode from "vscode";
 import { parseCodeBlocks } from "./codeBlockParser";
 
-/** 为受支持语言的 Markdown 代码块提供运行按钮。 */
+/** 在代码块上挂`Run Cell`按钮。 */
 export class CodeLensProvider
   implements vscode.CodeLensProvider, vscode.Disposable
 {
+  // 定义触发器
   private readonly changeEventEmitter = new vscode.EventEmitter<void>();
+  // 定义事件销毁
   private readonly documentChangeListener: vscode.Disposable;
   private readonly documentOpenListener: vscode.Disposable;
 
   public readonly onDidChangeCodeLenses = this.changeEventEmitter.event;
 
+  // 参数 supportedLanguages构造
+  /** 无参构造
+   * 注册 1.文件编辑 2.文件打开 的事件监听 */
   public constructor(
-    private readonly supportedLanguages: ReadonlySet<string>
   ) {
     this.documentChangeListener =
       vscode.workspace.onDidChangeTextDocument((event) => {
@@ -29,15 +33,15 @@ export class CodeLensProvider
       });
   }
 
+  /** 更新文档CodeLenses */
   public provideCodeLenses(
     document: vscode.TextDocument
   ): vscode.CodeLens[] {
-    return parseCodeBlocks(document, this.supportedLanguages).map((block) =>
+    return parseCodeBlocks(document).map((block) =>
       new vscode.CodeLens(document.lineAt(block.fenceLine).range, {
-        // title: `▶ Run ${block.languageId}`,
         title: `▶ Run Cell`,
         command: "md-babel.runCode",
-        arguments: [block.languageId, block.fenceLine],
+        arguments: [block],
       })
     );
   }

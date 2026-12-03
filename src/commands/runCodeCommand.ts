@@ -1,9 +1,9 @@
 import * as vscode from "vscode";
-import { CodeBlock } from "../codeBlock";
-import { parseCodeBlocks } from "../codeBlockParser";
-import { ExecutionResult } from "../languages/codeExecutor";
-import { CodeLanguage } from "../languages/codeLanguage";
-import { RunContext, createRunContext } from "../runContext";
+import { CodeBlock } from "@/codeDiscoverer/codeBlock";
+import { ExecutionResult } from "@/languages/codeExecutor";
+import { CodeLanguage } from "@/languages/codeLanguage";
+import { getCodeLanguage } from "@/languages/codeLanguages";
+import { RunContext, createRunContext } from "@/runContext";
 import { applyPreRunHooks } from "../hooks/preRunHooks/preRunHooks";
 import { applyPostRunHooks } from "@/hooks/postRunHooks/postRunHooks";
 
@@ -11,10 +11,6 @@ export const runCodeCommandId = "md-babel.runCode";
 
 /** 运行命令所需的运行时依赖。 */
 interface RunCodeCommandDependencies {
-  /** 已注册的语言支持。 */
-  readonly languages: Map<string, CodeLanguage>;
-  /** 可解析并渲染 Run 按钮的语言集合。 */
-  readonly supportedLanguages: ReadonlySet<string>;
   /** 插件统一输出面板。 */
   readonly outputChannel: vscode.OutputChannel;
 }
@@ -27,7 +23,7 @@ interface ExecutionTarget {
   readonly editor: vscode.TextEditor;
   /** 目标语言支持；包含实际 executor。 */
   readonly language: CodeLanguage;
-  /** 解析后的 Markdown 代码块。 */
+  /** CodeLens 传入的代码块。 */
   readonly codeBlock: CodeBlock;
 }
 
@@ -43,13 +39,9 @@ export function registerRunCodeCommand(
 ): vscode.Disposable {
   return vscode.commands.registerCommand(
     runCodeCommandId,
-    async (languageId: string, fenceLine: number) => {
-      // CodeLens 只传语言和围栏行号；这里绑定完整的编辑器和代码块上下文。
-      const target = await resolveExecutionTarget(
-        dependencies,
-        languageId,
-        fenceLine
-      );
+    async (block: CodeBlock) => {
+      // CodeLens 传入的是解析后的代码块；这里只补充执行所需的编辑器和语言支持。
+      const target = await resolveExecutionTarget(dependencies, block);
       if (target === undefined) {
         return;
       }
@@ -93,12 +85,11 @@ export function registerRunCodeCommand(
  */
 async function resolveExecutionTarget(
   dependencies: RunCodeCommandDependencies,
-  languageId: string,
-  fenceLine: number
+  block: CodeBlock
 ): Promise<ExecutionTarget | undefined> {
-  const language = dependencies.languages.get(languageId);
+  const language = getCodeLanguage(block.languageId);
   if (language === undefined) {
-    await vscode.window.showWarningMessage(`未支持的语言: ${languageId}`);
+    await vscode.window.showWarningMessage(`未支持的语言: ${block.languageId}`);
     return undefined;
   }
 
@@ -108,31 +99,7 @@ async function resolveExecutionTarget(
     return undefined;
   }
 
-  const codeBlock = findCodeBlock(
-    editor.document,
-    dependencies.supportedLanguages,
-    languageId,
-    fenceLine
-  );
-
-  if (codeBlock === undefined) {
-    await vscode.window.showWarningMessage("未能解析该代码块");
-    return undefined;
-  }
-
-  return { editor, language, codeBlock };
-}
-
-/** 根据语言和围栏行号查找代码块；不匹配时返回 undefined。 */
-function findCodeBlock(
-  document: vscode.TextDocument,
-  supportedLanguages: ReadonlySet<string>,
-  languageId: string,
-  fenceLine: number
-): CodeBlock | undefined {
-  return parseCodeBlocks(document, supportedLanguages).find(
-    (block) => block.languageId === languageId && block.fenceLine === fenceLine
-  );
+  return { editor, language, codeBlock: block };
 }
 
 /**

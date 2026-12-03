@@ -4,19 +4,20 @@ import {
   OpeningFence,
   parseCodeBlockOptions,
 } from "./codeBlock";
+import { isSupported } from "@/languages/codeLanguages";
 
 const argumentPrefix = "md-babel.";
 
 /** 解析 Markdown 中受支持语言的代码块。 */
 export function parseCodeBlocks(
-  document: vscode.TextDocument,
-  supportedLanguages: ReadonlySet<string>
+  document: vscode.TextDocument
 ): CodeBlock[] {
   const blocks: CodeBlock[] = [];
   let currentFence: OpeningFence | undefined;
   let currentStartLine = 0;
   let currentCodeLines: string[] = [];
 
+  // 遍历文档组织codeBlock
   for (let lineNumber = 0; lineNumber < document.lineCount; lineNumber++) {
     const lineText = document.lineAt(lineNumber).text;
     const trimmedText = lineText.trim();
@@ -26,7 +27,7 @@ export function parseCodeBlocks(
 
       if (
         openingFence !== undefined &&
-        supportedLanguages.has(openingFence.languageId)
+        isSupported(openingFence.languageId)
       ) {
         currentFence = openingFence;
         currentStartLine = lineNumber + 1;

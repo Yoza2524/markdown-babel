@@ -68,10 +68,7 @@ export class RustExecutor implements CodeExecutor {
 
   public constructor(private readonly outputChannel: vscode.OutputChannel) {}
 
-  public async execute(
-    code: string,
-    runContext: RunContext
-  ): Promise<ExecutionResult> {
+  public async execute(runContext: RunContext): Promise<ExecutionResult> {
     if (runContext.token.isCancellationRequested) {
       return { exitCode: 0, stdout: "", stderr: "", cancelled: true };
     }
@@ -81,7 +78,7 @@ export class RustExecutor implements CodeExecutor {
     const binaryPath = join(workDirectory, "main");
 
     try {
-      await fs.writeFile(sourcePath, code, "utf8");
+      await fs.writeFile(sourcePath, runContext.code, "utf8");
       this.outputChannel.appendLine(`[md-babel] 编译 ${sourcePath}`);
 
       const compile = await runProcess(

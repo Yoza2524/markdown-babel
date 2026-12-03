@@ -15,6 +15,6 @@ export interface CodeExecutor {
   /** Markdown 围栏中的语言标识。 */
   readonly languageId: string;
 
-  /** 执行源代码并返回输出；通过 runContext 支持取消与计时。 */
-  execute(code: string, runContext: RunContext): Promise<ExecutionResult>;
+  /** 执行 RunContext 中处理后的源码并返回输出。 */
+  execute(runContext: RunContext): Promise<ExecutionResult>;
 }

@@ -1,13 +1,23 @@
 import { ChildProcess } from "node:child_process";
 import * as vscode from "vscode";
-import { CodeBlock } from "./codeBlock";
+import { CodeBlock } from "@/codeBlock";
+import { ExecutionResult } from "@/languages/codeExecutor";
+
+
+/** 输出钩子执行上下文。 */
+export interface Output {
+  readonly editor: vscode.TextEditor;
+  readonly codeBlock: CodeBlock;
+  readonly result: ExecutionResult;
+  readonly outputChannel: vscode.OutputChannel;
+}
 
 /** 一次代码块执行的会话上下文：从输入贯穿到输出，承载运行期横切状态（取消、计时、进程管理）。 */
 export interface RunContext {
-  /** 并发去重键：`文档 URI + 围栏行号`。 */
-  readonly key: string;
   /** 本次运行的代码块。 */
   readonly codeBlock: CodeBlock;
+  /** 待执行源码；源码钩子可直接修改，executor 读取最终值。 */
+  code: string;
   /** 开始时间戳（毫秒）。 */
   readonly startedAt: number;
   /** 运行总用时（毫秒）；结束前为 undefined。 */
@@ -21,21 +31,20 @@ export interface RunContext {
   /** 标记运行结束，冻结 durationMs。 */
   markFinished(): void;
   dispose(): void;
+  /* 输出内容 */
+  output: Output | undefined;
 }
 
 /** 创建一次运行的会话上下文。 */
-export function createRunContext(
-  key: string,
-  codeBlock: CodeBlock
-): RunContext {
+export function createRunContext(codeBlock: CodeBlock): RunContext {
   const cancellationSource = new vscode.CancellationTokenSource();
   const startedAt = Date.now();
   let child: ChildProcess | undefined;
   let finishedAt: number | undefined;
 
   const runContext: RunContext = {
-    key,
     codeBlock,
+    code: codeBlock.code,
     startedAt,
     get token() {
       return cancellationSource.token;
@@ -62,6 +71,7 @@ export function createRunContext(
       cancellationSource.dispose();
       child = undefined;
     },
+    output: undefined,
   };
 
   return runContext;

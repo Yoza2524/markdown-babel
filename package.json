@@ -23,21 +23,18 @@
       {
         "command": "md-babel.runCode",
         "title": "Markdown Babel: Run Code"
-      },
-      {
-        "command": "md-babel.stopAll",
-        "title": "Markdown Babel: Stop All Runs"
       }
     ]
   },
   "scripts": {
     "vscode:prepublish": "npm run compile",
-    "compile": "tsc -p .",
+    "compile": "tsc -p . && tsc-alias -p tsconfig.json",
     "watch": "tsc -p . --watch"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
     "@types/vscode": "^1.96.0",
+    "tsc-alias": "^1.9.12",
     "typescript": "^5.5.4"
   },
   "repository": {

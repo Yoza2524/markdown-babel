@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
-import { CodeBlock } from "../codeBlock";
-import { OutputHook, OutputHookContext } from "./outputHook";
+import { CodeBlock } from "@/codeBlock";
+import { RunContext } from "@/runContext";
+import { Hook } from "@/hooks/hook";
 
 function createOutputFence(): string {
   const outputOn = new Date().toISOString();
@@ -10,19 +11,17 @@ function createOutputFence(): string {
 const outputFencePrefix = "```md-babel-output";
 
 /** 将执行结果写回 Markdown。重复执行时替换已有输出块。 */
-export class WriteBackHook implements OutputHook {
-  public async handle(context: OutputHookContext): Promise<void> {
-    if (
-      !context.codeBlock.options.writeBack ||
-      context.result.exitCode !== 0
-    ) {
-      return;
-    }
+export class WriteBackHook extends Hook {
+  supports(context: RunContext): boolean {
+    return context.codeBlock.options.writeBack && context.output?.result.exitCode === 0
+  }
+
+  public async handle(context: RunContext): Promise<void> {
 
     await this.writeOutput(
-      context.editor,
+      context.output!.editor,
       context.codeBlock,
-      context.result.stdout
+      context.output!.result.stdout
     );
   }
 

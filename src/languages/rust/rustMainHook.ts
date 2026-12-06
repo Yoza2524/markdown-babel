@@ -1,4 +1,4 @@
-import { RunContext } from "@/runContext";
+import { RunContext } from "@/runCell/runContext";
 import { Hook } from "@/hooks/hook";
 
 const MAIN_FN_PATTERN = /(^|\n)\s*fn\s+main\s*\(/m;

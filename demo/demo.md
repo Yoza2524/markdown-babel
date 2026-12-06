@@ -8,6 +8,12 @@ fn main() {
 }
 ```
 
+## 正常运行输出到控制台（write-back=false）
+
+```rust md-babel.write-back=false
+println!("我只出现在 Output 面板，不写回文档");
+```
+
 ## 自动拼接 main（无需手写 fn main）
 
 ```rust

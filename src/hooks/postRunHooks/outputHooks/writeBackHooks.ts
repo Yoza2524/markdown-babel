@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { CodeBlock } from "@/codeDiscoverer/codeBlock";
-import { RunContext } from "@/runContext";
+import { RunContext } from "@/runCell/runContext";
 import { Hook } from "@/hooks/hook";
 
 function createOutputFence(): string {
@@ -17,9 +17,9 @@ export class WriteBackHook extends Hook {
   }
 
   public async handle(context: RunContext): Promise<void> {
-
+    // supports 已保证 output 存在且 exitCode === 0，这里的 ! 是契约前提
     await this.writeOutput(
-      context.output!.editor,
+      context.editor,
       context.codeBlock,
       context.output!.result.stdout
     );

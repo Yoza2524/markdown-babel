@@ -1,4 +1,4 @@
-import { RunContext } from "../runContext";
+import { RunContext } from "@/runCell/runContext";
 
 /**
  * 运行钩子，在任意时刻处理上下文中的内容

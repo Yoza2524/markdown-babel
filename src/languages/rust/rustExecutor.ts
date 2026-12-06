@@ -3,23 +3,15 @@ import { promises as fs } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as vscode from "vscode";
-import { RunContext } from "../../runContext";
 import { CodeExecutor, ExecutionResult } from "../codeExecutor";
 
-/** 单次子进程调用结果。 */
-interface ProcessResult {
-  readonly exitCode: number;
-  readonly stdout: string;
-  readonly stderr: string;
-}
 
-/** 运行一个子进程，并把进程句柄注册进 RunContext 以支持取消。 */
+/** 运行一个子进程，返回统一的 ExecutionResult。 */
 function runProcess(
   command: string,
   args: readonly string[],
-  options: { timeoutMs?: number },
-  runContext: RunContext
-): Promise<ProcessResult> {
+  options: { timeoutMs?: number }
+): Promise<ExecutionResult> {
   // 使用回调式 execFile 是为了拿到 ChildProcess 句柄；Promise 负责把回调转换成 await。
   return new Promise((resolve) => {
     const child = execFile(
@@ -28,7 +20,7 @@ function runProcess(
       { timeout: options.timeoutMs, encoding: "utf8" },
       (error, stdout, stderr) => {
         if (error === null) {
-          resolve({ exitCode: 0, stdout: stdout ?? "", stderr: stderr ?? "" });
+          resolve({ exitCode: 0, stdout: stdout, stderr: stderr, babelerrs: []});
           return;
         }
 
@@ -38,28 +30,25 @@ function runProcess(
         resolve({
           exitCode: typeof errorCode === "number" ? errorCode : 1,
           stdout: stdout ?? "",
-          stderr: stderr || processErrorMessage(error, runContext),
+          stderr: stderr ?? "",
+          babelerrs: processErrorMessage(error)
         });
       }
     );
 
-    // 注册后用户才能通过状态栏取消该子进程。
-    runContext.registerProcess(child);
   });
 }
 
-/** 把取消、超时、启动失败翻译成可读消息。 */
+/** 组织报错。
+ * TODO: 取消执行等更多方式待补充
+ */
 function processErrorMessage(
   error: Error & { killed?: boolean },
-  runContext: RunContext
-): string {
-  if (runContext.token.isCancellationRequested) {
-    return "[md-babel] 已取消";
-  }
+): string[] {
   if (error.killed) {
-    return "[md-babel] 运行超时";
+    return ["[md-babel] 运行超时"];
   }
-  return String(error);
+  return [String(error)];
 }
 
 /** 使用 rustc 编译并运行 Rust 代码块。 */
@@ -68,44 +57,29 @@ export class RustExecutor implements CodeExecutor {
 
   public constructor(private readonly outputChannel: vscode.OutputChannel) {}
 
-  public async execute(runContext: RunContext): Promise<ExecutionResult> {
-    if (runContext.token.isCancellationRequested) {
-      return { exitCode: 0, stdout: "", stderr: "", cancelled: true };
-    }
+  public async execute(code: string): Promise<ExecutionResult> {
 
     const workDirectory = await fs.mkdtemp(join(tmpdir(), "md-babel-"));
     const sourcePath = join(workDirectory, "main.rs");
     const binaryPath = join(workDirectory, "main");
 
     try {
-      await fs.writeFile(sourcePath, runContext.code, "utf8");
+      await fs.writeFile(sourcePath, code, "utf8");
       this.outputChannel.appendLine(`[md-babel] 编译 ${sourcePath}`);
 
       const compile = await runProcess(
         "rustc",
         [sourcePath, "-o", binaryPath, "--edition=2021"],
-        {},
-        runContext
+        {}
       );
 
-      if (compile.exitCode !== 0) {
-        return {
-          exitCode: compile.exitCode,
-          stdout: compile.stdout,
-          stderr: compile.stderr,
-          cancelled: runContext.token.isCancellationRequested,
-        };
-      }
+      if (compile.exitCode !== 0) return compile;
 
       this.outputChannel.appendLine("[md-babel] 编译成功，开始运行");
+
       // 编译阶段不设超时；运行阶段限制 10 秒，防止死循环长期占用。
-      const run = await runProcess(binaryPath, [], { timeoutMs: 10_000 }, runContext);
-      return {
-        exitCode: run.exitCode,
-        stdout: run.stdout,
-        stderr: run.stderr,
-        cancelled: runContext.token.isCancellationRequested,
-      };
+      const run = await runProcess(binaryPath, [], { timeoutMs: 10_000 });
+      return run;
     } finally {
       try {
         await fs.rm(workDirectory, { recursive: true, force: true });

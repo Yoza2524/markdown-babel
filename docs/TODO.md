@@ -12,6 +12,22 @@
   - 影响：同一块可能产生多个子进程，输出交错。
   - 建议方案：按 `document.uri + fenceLine` 维护运行中状态，或全局单任务队列。
 
+## runCell 重构遗留（2026-12-07）
+
+- [ ] 错误统一收敛到 `ExecutionResult.babelerrs`（string[]）。
+  - 现状：`RunContext` 构造失败（无编辑器）直接 throw，且 `new RunContext` 位于 runCell 的 try 块之外，异常无人捕获；executor 报错散落在 showErrorMessage 与 babelerrs 两处。
+  - 方案：所有失败路径都构造带 babelerrs 的 ExecutionResult，走统一出口（hooks / Output 面板），命令链路不依赖未捕获异常。
+  - 参考：`rustExecutor.processErrorMessage` 已返回 string[]，形状可沿用。
+  - 附（评审 2026-12-07）：编译失败时 errors 段的 "Command failed: rustc..." 与 stderr 段的 rustc 详细信息重叠，收敛时一并去重。
+
+- [ ] Output 摘要空段可读性：stdout/stderr 为空时打印 `stdout:\n` 空标题，可标注 `(空)` 或跳过空段。
+
+- [x] Output 面板运行摘要（用时 / stdout / stderr / exit code）。
+  - 落地记录（2026-12-07）：初版在 runCell 内联实现；后按「输出呈现行为归位 hook 链」重构为 `OutputChannelHook`（POST_RUN_HOOKS 首位，先于 OpenChannelHook 写入摘要）。
+
+- [x] 取消功能（token / registerProcess / cancelled）在 runCell 重构中有意移除。
+  - 说明：原实现为早期 AI 辅助添加，当前规划暂不需要；恢复时可参考 git 历史中 RunContext 闭包版 token 与 RustExecutor.registerProcess。
+
 ## 录屏
 
 - [ ] README 录屏：点击 `▶ Run rust`，在 Output 面板查看 stdout/stderr。

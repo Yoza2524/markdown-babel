@@ -1,4 +1,4 @@
-import { RunContext } from "../../runContext";
+import { RunContext } from "@/runCell/runContext";
 import { Hook } from "../hook";
 import { RustMainHook } from "../../languages/rust/rustMainHook";
 

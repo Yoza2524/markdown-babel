@@ -1,4 +1,4 @@
-import { RunContext } from "@/runContext";
+import { RunContext } from "@/runCell/runContext";
 import { Hook } from "@/hooks/hook";
 
 /** 展示 Output 面板。 */
@@ -10,6 +10,6 @@ export class OpenChannelHook extends Hook {
     }
 
     handle(context: RunContext): void {
-        context.output?.outputChannel.show(true);
+        context.dependencies.outputChannel.show(true);
   }
 }

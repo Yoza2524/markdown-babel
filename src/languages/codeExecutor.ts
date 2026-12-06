@@ -1,13 +1,11 @@
-import { RunContext } from "../runContext";
-
 /** 子进程执行结果。 */
 export interface ExecutionResult {
   /** 退出码；正常结束时为 0。 */
   exitCode: number;
   stdout: string;
   stderr: string;
-  /** 用户主动取消时为 true。 */
-  readonly cancelled: boolean;
+  /** 组织好的可读报错集合（超时、启动失败等）。 */
+  readonly babelerrs: string[];
 }
 
 /** 代码执行器接口。 */
@@ -16,5 +14,5 @@ export interface CodeExecutor {
   readonly languageId: string;
 
   /** 执行 RunContext 中处理后的源码并返回输出。 */
-  execute(runContext: RunContext): Promise<ExecutionResult>;
+  execute(code: string): Promise<ExecutionResult>;
 }

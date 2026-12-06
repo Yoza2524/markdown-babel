@@ -6,7 +6,7 @@ export const helloCommandId = "md-babel.hello";
 export function registerHelloCommand(): vscode.Disposable {
   return vscode.commands.registerCommand(helloCommandId, async () => {
     await vscode.window.showInformationMessage(
-      "Markdown Babel: 插件入口已激活"
+      "Markdown Babel: Hello I'm markdown-babel: https://github.com/Yoza2524/markdown-babel"
     );
   });
 }

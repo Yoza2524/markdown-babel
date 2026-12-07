@@ -12,6 +12,34 @@
 - 分流按行检测 `//DEPS`（行首允许空白），实现于 `JavaExecutor`（`detectDeps` 具名导出，见 `src/languages/java/javaExecutor.ts`）。
 - 已知限制：字符串字面量或块注释中独立成行的 `//DEPS` 会误触发 jbang 路径——后果仅是更慢，结果不受影响。
 
+## 快速示例
+
+无 `//DEPS`：单文件源码启动，类名无需与文件名一致（示例按约定命名 `MdBabelMain`，且第一个类须含 `main`）：
+
+```java
+public class MdBabelMain {
+    public static void main(String[] args) {
+        System.out.println("hello, mdbb!");
+    }
+}
+```
+
+含 `//DEPS`：自动经 jbang 解析依赖（首次拉包较慢，之后走缓存）：
+
+```java
+//DEPS com.google.code.gson:gson:2.10.1
+import com.google.gson.Gson;
+import java.util.Map;
+
+public class MdBabelMain {
+    public static void main(String[] args) {
+        System.out.println(new Gson().toJson(Map.of("deps", "ok")));
+    }
+}
+```
+
+完整示例（含坏坐标等错误路径）见 [demo/demo.md](../../demo/demo.md)。
+
 ## 类约定
 
 - 临时文件固定命名 `MdBabelMain.java`，约定块内第一个类为 `MdBabelMain` 且含 `main`。

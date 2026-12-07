@@ -26,7 +26,8 @@
 
 各语言的**当前功能**和**环境要求**见对应的文档:
 
-- [Rust🦀](./docs/lang/rust.md)
+- [Rust 🦀](./docs/lang/rust.md)
+- [Java ☕️](./docs/lang/java.md)
 
 计划: Python Java Shell ... ...
 

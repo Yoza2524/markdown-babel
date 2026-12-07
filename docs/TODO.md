@@ -89,7 +89,7 @@
         ├── pythonOptions.ts
         └── outputHooks/
     ```
-  - 说明：`src/executors/rust/` 后续可迁移到 `src/languages/rust/`，保持语言相关实现内聚。
+  - 说明：执行器已随语言内聚到 `src/languages/<language>/`（如 `src/languages/rust/rustExecutor.ts`，与 language、hook 同目录），保持语言相关实现内聚。
 
 - [ ] 执行器接收语言专属参数。
   - 目标：`CodeExecutor` 不再只接收源码，而是接收 `code + languageOptions`。

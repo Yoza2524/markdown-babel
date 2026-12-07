@@ -5,6 +5,7 @@ docs/**
 .vscode/**
 AGENTS.md
 .gitignore
+.nvmrc
 tsconfig.json
 **/*.map
 npm-debug.log*

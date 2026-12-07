@@ -4,7 +4,8 @@
   "description": "Run Rust/Java code blocks inside Markdown files.",
   "license": "MIT",
   "version": "0.1.1",
-  "publisher": "md-babel-learning",
+  "icon": "images/icon.png",
+  "publisher": "yoza",
   "engines": {
     "vscode": "^1.96.0"
   },

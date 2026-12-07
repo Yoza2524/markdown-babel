@@ -29,7 +29,7 @@
 - [Rust 🦀](./docs/lang/rust.md)
 - [Java ☕️](./docs/lang/java.md)
 
-计划: Python Java Shell ... ...
+计划: Python Shell ... ...
 
 ---
 

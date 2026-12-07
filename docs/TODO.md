@@ -20,7 +20,8 @@
   - 参考：`rustExecutor.processErrorMessage` 已返回 string[]，形状可沿用。
   - 附（评审 2026-12-07）：编译失败时 errors 段的 "Command failed: rustc..." 与 stderr 段的 rustc 详细信息重叠，收敛时一并去重。
 
-- [ ] Output 摘要空段可读性：stdout/stderr 为空时打印 `stdout:\n` 空标题，可标注 `(空)` 或跳过空段。
+- [x] Output 摘要空段可读性：stdout/stderr 为空时打印 `stdout:\n` 空标题，可标注 `(空)` 或跳过空段。
+  - 落地记录（2026-12-07）：`outputChannelHook` 空段标注 `(空)`，详见 `docs/reviews/2026-12-07-runCell-refactor.md` 增量清理节。
 
 - [x] Output 面板运行摘要（用时 / stdout / stderr / exit code）。
   - 落地记录（2026-12-07）：初版在 runCell 内联实现；后按「输出呈现行为归位 hook 链」重构为 `OutputChannelHook`（POST_RUN_HOOKS 首位，先于 OpenChannelHook 写入摘要）。

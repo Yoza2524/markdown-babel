@@ -19,8 +19,8 @@ export class OutputChannelHook extends Hook {
     if (result.babelerrs.length > 0) {
       channel.appendLine(`errors:\n${result.babelerrs.join("\n")}`);
     }
-    channel.appendLine(`stdout:\n${result.stdout}`);
-    channel.appendLine(`stderr:\n${result.stderr}`);
+    channel.appendLine(`stdout:\n${result.stdout || "(空)"}`);
+    channel.appendLine(`stderr:\n${result.stderr || "(空)"}`);
     channel.appendLine(`exit code: ${result.exitCode}\n`);
   }
 }

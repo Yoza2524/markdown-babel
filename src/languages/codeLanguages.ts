@@ -32,17 +32,13 @@ export function initCodeLanguages(
   });
 }
 
-export function executeCode(
-  languageId : string,
-  code : string) 
-  : Promise<ExecutionResult>{
-  if (!isSupported(languageId)) {
-    throw new Error(`不支持的语言: ${languageId}`);
-  }
+export async function executeCode(
+  languageId: string,
+  code: string
+): Promise<ExecutionResult> {
   const language = getCodeLanguage(languageId);
   if (!language) {
     throw new Error(`未找到语言支持: ${languageId}`);
   }
   return language.executor.execute(code);
 }
-

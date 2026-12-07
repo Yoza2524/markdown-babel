@@ -3,12 +3,12 @@ import { CodeBlock } from "@/codeDiscoverer/codeBlock";
 import { RunContext } from "@/runCell/runContext";
 import { Hook } from "@/hooks/hook";
 
+const outputFencePrefix = "```md-babel-output";
+
 function createOutputFence(): string {
   const outputOn = new Date().toISOString();
   return `${outputFencePrefix} md-babel.outputOn=${outputOn}`;
 }
-
-const outputFencePrefix = "```md-babel-output";
 
 /** 将执行结果写回 Markdown。重复执行时替换已有输出块。 */
 export class WriteBackHook extends Hook {

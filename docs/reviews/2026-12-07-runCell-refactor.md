@@ -2,7 +2,7 @@
 
 - **范围**：运行行为收敛至 `src/runCell/`、命令层薄壳化、运行摘要归位 hook 链、文档/TODO 同步。
 - **方式**：review-bot 多轮评审（方案审查 → diff 验收 → 修复复核 → 增量验收 → 提交前扫查）+ planner 人工 TS 写法评审 + 人工 F5 冒烟。
-- **结论**：全部通过，可提交。
+- **结论**：全部通过，可提交。**本轮评审已结束**（含后续遗留清理，见文末「增量清理」节）。
 
 ## 轮次 1 · 方案审查 —— 通过
 
@@ -56,3 +56,15 @@ P1 修复（`await runContext.run()`）确认；建议项落点核对；out/ 全
 ## 延后项去向
 
 均已记录于 `docs/TODO.md`「runCell 重构遗留」节：错误统一收敛 babelerrs（含构造函数 throw 位置、errors/stderr 去重）、Output 摘要空段可读性、取消功能移除备忘。
+
+## 增量清理 · 评审遗留建议落地（2026-12-07）—— 通过，本轮结束
+
+人工测试确认 Output 空段问题后，将评审建议中的三项小改动落地（用户手改 + 对话中逐步确认改法）：
+
+1. **Output 空段可读性**（TODO 已销）：`outputChannelHook` 中 stdout/stderr 空段打印 `(空)` 标注。初稿误用 `??`——`stdout` 为非可空 `string`，空段实为 `""`，`??` 不触发，改动无效；复核后改为 `||`（空字符串 falsy）。
+2. **executeCode 收敛**：删除 `isSupported` + `getCodeLanguage` + `!language` 三连冗余中的双重查找，收敛为一次 `getCodeLanguage` + 判空；函数补 `async`，消除「Promise 签名却同步 throw」的契约不诚实，失败恒定为 rejection（`isSupported` 仍被 `codeBlockParser` 使用，保留）。
+3. **writeBackHooks 声明顺序**：`outputFencePrefix` 移至引用它的 `createOutputFence` 之前。
+
+验证：`tsc --noEmit` 通过。
+
+**状态：本轮评审全部结束。** 未落地项去向：错误统一收敛 babelerrs 仍挂 TODO（中等改动，需单独方案评审后再动手）；hook 改名（`runSummaryHook`）与 demo 未实现参数清理为可选后续。

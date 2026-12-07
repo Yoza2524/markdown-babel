@@ -3,7 +3,7 @@
   "displayName": "Markdown Babel",
   "description": "Run Rust/Java code blocks inside Markdown files.",
   "license": "MIT",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "md-babel-learning",
   "engines": {
     "vscode": "^1.96.0"

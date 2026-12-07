@@ -55,10 +55,11 @@
 
 来源：`docs/开发手记/20261203.md`。逐条评估均成立，按用户设定分为近期与暂缓：
 
-- [ ] 默认执行快捷键（如 Cmd/Ctrl+Enter）。
+- [x] 默认执行快捷键（如 Cmd/Ctrl+Enter）。
   - 现状：`md-babel.runCode` 只能点击 CodeLens 触发，命令签名依赖 CodeLens 传入 `languageId + fenceLine`。
   - 方案：`package.json` 增加 `contributes.keybindings`；同时命令层支持无参调用路径——从当前光标/选区定位包含它的代码块（复用 `parseCodeBlocks` 查找）。
   - 说明：核心改动在命令层（无参定位），键位声明本身只是一行配置。
+  - 落地记录（2026-12-07）：方案经 review-bot 两轮评审定稿；实现为 keybindings（when 含自定义上下文键 `mdBabel.cursorInCodeBlock`）+ `cursorContext` 模块维护上下文键 + `findBlockAt` 光标定位 + 命令层无参路径。教学手记见 `docs/开发手记/20261207-光标感知快捷键.md`。13 项 F5 冒烟人工验收通过。
 
 - [x] 执行前源码钩子（pre-execute hook），Rust 实现 `fn main` 自动拼接。
   - 动机：每个代码块手写 `fn main() {}` 反直觉，org-mode 无此负担。

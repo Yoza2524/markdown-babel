@@ -24,6 +24,14 @@
         "command": "md-babel.runCode",
         "title": "Markdown Babel: Run Code"
       }
+    ],
+    "keybindings": [
+      {
+        "key": "ctrl+enter",
+        "mac": "cmd+enter",
+        "command": "md-babel.runCode",
+        "when": "editorTextFocus && editorLangId == markdown && mdBabel.cursorInCodeBlock"
+      }
     ]
   },
   "scripts": {

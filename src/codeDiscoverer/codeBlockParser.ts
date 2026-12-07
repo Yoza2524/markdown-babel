@@ -59,6 +59,22 @@ export function parseCodeBlocks(
   return blocks;
 }
 
+/**
+ * 定位包含指定行的代码块（含开围栏行与闭围栏行）。
+ *
+ * lineNumber 为 0-based，与 editor.selection.active.line 同一体系。
+ * 闭围栏行 = endLine + 1；空代码块时范围退化为 [fenceLine, fenceLine + 1]，恰好覆盖两行围栏。
+ * 未闭合代码块不会被 parseCodeBlocks 产出，光标在其中视为块外。
+ */
+export function findBlockAt(
+  blocks: readonly CodeBlock[],
+  lineNumber: number
+): CodeBlock | undefined {
+  return blocks.find(
+    (block) => lineNumber >= block.fenceLine && lineNumber <= block.endLine + 1
+  );
+}
+
 /** 解析 ```language md-babel.key=value 形式的开始围栏。 */
 function parseOpeningFence(trimmedText: string): OpeningFence | undefined {
   if (!trimmedText.startsWith("```")) {

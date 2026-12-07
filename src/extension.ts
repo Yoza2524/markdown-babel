@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { CodeLensProvider } from "./codeDiscoverer/codeLensProvider";
 import { createCommands } from "./commands/createCommands";
 import { initCodeLanguages } from "./languages/codeLanguages";
+import { registerCursorContext } from "./cursorContext/cursorContext";
 
 /** 插件入口。 */
 export function activate(context: vscode.ExtensionContext): void {
@@ -22,7 +23,9 @@ export function activate(context: vscode.ExtensionContext): void {
     outputChannel,
     ...commands,
     codeLensProvider,
-    codeLensDisposable
+    codeLensDisposable,
+    // 维护键位 when 子句依赖的光标上下文键
+    registerCursorContext()
   );
 }
 

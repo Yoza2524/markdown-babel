@@ -24,6 +24,11 @@ public class MdBabelMain {
 }
 ```
 
+```md-babel-output md-babel.outputOn=2026-12-07T14:20:15.747Z
+hello, mdbb!
+
+```
+
 含 `//DEPS`：自动经 jbang 解析依赖（首次拉包较慢，之后走缓存）：
 
 ```java
@@ -36,6 +41,11 @@ public class MdBabelMain {
         System.out.println(new Gson().toJson(Map.of("deps", "ok")));
     }
 }
+```
+
+```md-babel-output md-babel.outputOn=2026-12-07T14:22:41.996Z
+{"deps":"ok"}
+
 ```
 
 完整示例（含坏坐标等错误路径）见 [demo/demo.md](../../demo/demo.md)。

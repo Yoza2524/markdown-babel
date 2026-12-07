@@ -38,11 +38,13 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p . && tsc-alias -p tsconfig.json",
-    "watch": "tsc -p . --watch"
+    "watch": "tsc -p . --watch",
+    "package": "vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",
     "@types/vscode": "^1.96.0",
+    "@vscode/vsce": "^4.1.1",
     "tsc-alias": "^1.9.12",
     "typescript": "^5.5.4"
   },

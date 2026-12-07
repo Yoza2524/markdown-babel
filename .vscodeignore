@@ -1,0 +1,10 @@
+# 扩展包只保留运行所需：out/ 编译产物 + README + LICENSE + package.json（vsce 强制包含，勿在此排除）
+src/**
+demo/**
+docs/**
+.vscode/**
+AGENTS.md
+.gitignore
+tsconfig.json
+**/*.map
+npm-debug.log*

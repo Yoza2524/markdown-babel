@@ -1,11 +1,13 @@
 import * as vscode from "vscode";
 import { CodeLanguage } from "./codeLanguage";
 import { RustLanguage } from "./rust/rustLanguage";
+import { JavaLanguage } from "./java/javaLanguage";
 import { ExecutionResult } from "./codeExecutor";
 
 /** 创建默认语言支持注册表。 */
 const LANGUAGES = [
-  RustLanguage
+  RustLanguage,
+  JavaLanguage
 ];
 
 const SUPPORTED_LANGUAGES = new Map<string, CodeLanguage>();

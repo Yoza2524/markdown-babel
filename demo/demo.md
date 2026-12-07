@@ -23,9 +23,47 @@ println!("x + 2 = {}", x + 2);
 
 ## 编译错误
 
-```rust md-babel.output-format=text
+```rust
 fn main() {
     let x: i32 = "string";
+}
+```
+
+## Java 正常运行
+
+约定：`MdBabelMain` 须为代码块中第一个类且含 main（JEP 330 单文件源码启动，需 JDK 11+）。
+
+```java
+public class MdBabelMain {
+    public static void main(String[] args) {
+        System.out.println("hello");
+    }
+}
+```
+
+## Java 编译错误
+
+```java
+public class MdBabelMain {
+    public static void main(String[] args) {
+        String x = 1;
+    }
+}
+```
+
+## Java 边界：第一个类不含 main（启动失败，错误可见不静默）
+
+JEP 330 执行源文件第一个顶层类且该类必须含 main，不是跳过找下一个。
+
+```java
+class Helper {
+    int x;
+}
+
+public class MdBabelMain {
+    public static void main(String[] args) {
+        System.out.println("不会执行到这里");
+    }
 }
 ```
 

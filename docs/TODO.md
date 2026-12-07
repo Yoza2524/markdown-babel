@@ -17,7 +17,7 @@
 - [ ] 错误统一收敛到 `ExecutionResult.babelerrs`（string[]）。
   - 现状：`RunContext` 构造失败（无编辑器）直接 throw，且 `new RunContext` 位于 runCell 的 try 块之外，异常无人捕获；executor 报错散落在 showErrorMessage 与 babelerrs 两处。
   - 方案：所有失败路径都构造带 babelerrs 的 ExecutionResult，走统一出口（hooks / Output 面板），命令链路不依赖未捕获异常。
-  - 参考：`rustExecutor.processErrorMessage` 已返回 string[]，形状可沿用。
+  - 参考：`src/languages/common/childProcess.ts` 的 `processErrorMessage` 已返回 string[]，形状可沿用。
   - 附（评审 2026-12-07）：编译失败时 errors 段的 "Command failed: rustc..." 与 stderr 段的 rustc 详细信息重叠，收敛时一并去重。
 
 - [x] Output 摘要空段可读性：stdout/stderr 为空时打印 `stdout:\n` 空标题，可标注 `(空)` 或跳过空段。
@@ -28,6 +28,28 @@
 
 - [x] 取消功能（token / registerProcess / cancelled）在 runCell 重构中有意移除。
   - 说明：原实现为早期 AI 辅助添加，当前规划暂不需要；恢复时可参考 git 历史中 RunContext 闭包版 token 与 RustExecutor.registerProcess。
+
+## Java 运行核心（2026-12-07）
+
+首期仅落地执行能力（单文件源码启动），以下为遗留项：
+
+- [ ] `javac` + `java` 两步执行模式。
+  - 现状：当前使用 JDK 11+ 单文件源码启动（`java MdBabelMain.java`），编译与运行在同一进程，无独立编译步。
+  - 说明：两步模式与单文件源码启动并存，供用户选择；「最低要求 JDK 11+」仅针对单文件模式。
+
+- [ ] `JavaMainHook`：main 自动包裹，对齐 `RustMainHook` 体验。
+  - 转义口沿用同一参数名 `md-babel.main=false`，避免各语言各起一名。
+  - 约束（JEP 330）：`java X.java` 执行的是源文件**第一个顶层类**，且该类**必须**含 `public static void main(String[])`；不是跳过无 main 的类去找下一个。因此包裹生成的类必须位于文件第一位且含 main。
+
+- [ ] 解析代码块类名，动态命名临时文件。
+  - 现状：临时文件固定命名为 `MdBabelMain.java`，约定代码块中 `MdBabelMain` 为第一个类且含 main，不做校验/改写。
+  - 说明：源码模式豁免 public 类名与文件名匹配，单个任意类名 + main 也能运行；但多类且第一个类无 main 时启动失败（错误经 stderr 可见，不会静默）。
+
+- [ ] 未安装 JDK 时的报错可读性。
+  - 现状：execFile 报 `Error: spawn java ENOENT`，可用但不友好。
+  - 方案：给出「请确认 java 在 PATH 中（java -version 验证）」类提示。
+
+- 说明：当前 10 秒超时覆盖「编译 + 运行 + JVM 冷启动」总时长，与 Rust「编译不限时、运行 10 秒」语义不同。
 
 ## 录屏
 

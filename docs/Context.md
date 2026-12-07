@@ -8,7 +8,7 @@
 
 md-babel 是一个文学性编程（Literate Programming）VS Code 扩展：在 Markdown 代码块上方渲染运行入口（CodeLens `▶ Run Cell`，或 Cmd/Ctrl+Enter 运行光标所在代码块），执行代码块并在 Output 面板展示结果、可选写回文档——对标 org-mode babel，同时保持 `.md` 纯文本对 Git 友好。
 
-现状：支持 Rust（`rustc` 编译运行 + `fn main` 自动拼接）与 Java（JEP 330 单文件源码启动 + `MdBabelMain` 固定类名约定）双语言；0.1.0 vsix 已发布（仓库根 `md-babel-0.1.0.vsix`）。运行环境要求：`rustc` 在 PATH；Java 需 JDK 11+。
+现状：支持 Rust（`rustc` 编译运行 + `fn main` 自动拼接）与 Java（`//DEPS` + jbang 智能分流 / JEP 330 单文件源码启动 + `MdBabelMain` 固定类名约定）双语言；0.1.0 vsix 已发布（仓库根 `md-babel-0.1.0.vsix`）。运行环境要求：`rustc` 在 PATH；Java 需 JDK 11+（`//DEPS` 路径另需 jbang）。
 
 ## 2. 架构速览
 
@@ -48,7 +48,7 @@ CodeLens / cursorContext（快捷键 + 光标定位）
 
 **语言接入模式**：镜像三件套 `<lang>Language` / `<lang>Executor` / `<lang>Hook` 于 `src/languages/<lang>/`，在 `codeLanguages.ts` 的 `LANGUAGES` 数组注册；公共子进程能力复用 `common/childProcess.runProcess`（编译/运行阶段超时由各 executor 自定，如 Rust 编译不限时 + 运行 10s、Java 单文件 10s）。
 
-**Java（JEP 330）约定**：`java MdBabelMain.java` 执行源文件**第一个顶层类**且该类**必须**含 `main`（不是跳过无 main 的类找下一个）；临时文件固定命名 `MdBabelMain.java`，约定块内 `MdBabelMain` 为第一个类且含 main，不做校验。注意：未来若引入 jbang 执行路径，jbang 内部走 javac、强制 public 类名与文件名一致（类名将成为硬约束），该约束随规划落地时生效，见 `docs/TODO-java-jbang-deps.md`。
+**Java（JEP 330 + `//DEPS` 分流）约定**：`java MdBabelMain.java` 执行源文件**第一个顶层类**且该类**必须**含 `main`（不是跳过无 main 的类找下一个）；临时文件固定命名 `MdBabelMain.java`，约定块内 `MdBabelMain` 为第一个类且含 main，不做校验。块内含 `//DEPS` 时经 jbang 执行（30s，`detectDeps` 在 executor 内分流）；jbang 内部走 javac、强制 public 类名与文件名一致，`//DEPS` 路径下类名是硬约束。能力详情见 `docs/lang/java.md`，任务决策溯源见 `docs/TODO-java-jbang-deps.md`（已实施）。
 
 **风格与流程**：代码注释与输出日志全中文；commit 用 conventional commits 前缀 + 中文描述；实质改动走 review-bot 评审/验收（方案 → 实现 → 验收），被打回时列问题与修改方案交用户决策。
 
@@ -65,9 +65,10 @@ CodeLens / cursorContext（快捷键 + 光标定位）
 | `AGENTS.md`（仓库根） | Agent 开场入口（多数 agent 自动加载）：指引先读本文件并遵守第 3 节现行约定，含「先方案后实现」流程门 | 冷启动最先读（早于本文件） |
 | `docs/Context.md` | 本文件：项目说明与索引 | 冷启动先读 |
 | `docs/TODO.md` | **活跃**待办（规划、排期、落地挂账） | 做规划/排期时 |
-| `docs/TODO-java-jbang-deps.md` | 下一任务的完整简报（//DEPS + jbang 智能分流，方案已定稿、含实测结论） | 实施该任务时通读 |
+| `docs/TODO-java-jbang-deps.md` | 「//DEPS + jbang 智能分流」完整简报（**已实施**，2026-12-07；含定稿决策与实测结论） | 追溯该任务决策时 |
 | `docs/archive/` | 已完成/冻结条目的原文冻结归档。**如无特殊情况不用关注**，仅追溯历史决策时读 | 很少 |
 | `docs/lang/rust.md` | Rust 能力与环境要求 | 了解语言能力时 |
+| `docs/lang/java.md` | Java 能力与环境要求（分流规则、类约定） | 了解语言能力时 |
 | `docs/reviews/` | 评审记录（历史快照，不改写） | 追溯决策时 |
 | `docs/开发手记/` | 教学手记 | 了解设计过程时 |
 

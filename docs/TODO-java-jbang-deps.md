@@ -1,7 +1,7 @@
 # 下一任务待办：Java 依赖验证支持（//DEPS + jbang 智能分流）
 
-> 状态：方案已定稿并通过 review-bot 评审（2026-12-07，两轮：方案 + 定稿），待实施。
-> 本文是完整实施简报 + agent 工作导引，可直接交给执行 agent，无需额外上下文。
+> 状态：已实施并通过 review-bot 验收（2026-12-07：实施 + 验收 + demo 补充 + 本文档同步）。
+> 本文保留为任务决策溯源（定稿决策与实测结论），实施结果见 `src/languages/java/javaExecutor.ts`、`docs/lang/java.md` 与 demo。
 > 前置条件已满足：jbang 0.144.0 已安装（brew，`/opt/homebrew/bin/jbang`），实测可用。
 
 ## 背景与目标
@@ -59,7 +59,7 @@ Java 代码块的真实使用场景是「验证网上看到的包」或「验证
 
 - ❌ 围栏参数 `md-babel.deps`、front-matter 引擎切换、Maven 路径、跨块复用、项目挂载
 - ❌ JavaMainHook、类名解析/校验/改写、超时参数化（固定 30s）
-- ❌ demo 改动、`docs/lang/java.md` 新建、stderr 噪音处理、超时提示语实现（均只记 TODO）
+- ❌ demo 改动、`docs/lang/java.md` 新建、stderr 噪音处理、超时提示语实现（均只记 TODO；其中 demo 与 java.md 后经用户要求另行放宽，见头部状态行）
 - ❌ 动 `codeExecutor.ts` / `codeLanguage.ts` 接口签名、RunContext、hook 链、package.json
 
 ## 验收标准

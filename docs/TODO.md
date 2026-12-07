@@ -12,7 +12,7 @@
 
 ## Java 运行核心（2026-12-07）
 
-首期仅落地执行能力（单文件源码启动），以下为遗留项：
+首期落地单文件源码启动（JDK 11+，10s）；2026-12-07 追加 `//DEPS` + jbang 智能分流（块内含 `//DEPS` 经 jbang 执行、超时 30s，否则维持单文件路径零改动；分流在 `JavaExecutor` 内，`detectDeps` 具名导出）。以下为遗留项：
 
 - [ ] `javac` + `java` 两步执行模式。
   - 现状：当前使用 JDK 11+ 单文件源码启动（`java MdBabelMain.java`），编译与运行在同一进程，无独立编译步。
@@ -25,12 +25,25 @@
 - [ ] 解析代码块类名，动态命名临时文件。
   - 现状：临时文件固定命名为 `MdBabelMain.java`，约定代码块中 `MdBabelMain` 为第一个类且含 main，不做校验/改写。
   - 说明：源码模式豁免 public 类名与文件名匹配，单个任意类名 + main 也能运行；但多类且第一个类无 main 时启动失败（错误经 stderr 可见，不会静默）。
+  - jbang 路径下为硬约束（2026-12-07 实测）：jbang 内部走 javac，强制 public 类名与文件名一致，不享受 JEP 330 豁免——即单文件路径任意类名可跑，`//DEPS` 路径类必须叫 `MdBabelMain`。
 
 - [ ] 未安装 JDK 时的报错可读性。
   - 现状：execFile 报 `Error: spawn java ENOENT`，可用但不友好。
   - 方案：给出「请确认 java 在 PATH 中（java -version 验证）」类提示。
 
 - 说明：当前 10 秒超时覆盖「编译 + 运行 + JVM 冷启动」总时长，与 Rust「编译不限时、运行 10 秒」语义不同。
+
+`//DEPS` + jbang 分流落地后的遗留项：
+
+- [ ] 围栏参数 `md-babel.deps=坐标列表`，与块内 `//DEPS` 合并去重。
+- [ ] md 文件头（front-matter）参数切换 Java 加载方式（jbang / plain / 未来 maven），联动「架构演进」节的「文档级默认配置」「执行器接收语言专属参数」。
+- [ ] 跨块复用（noweb 式块拼接）与项目挂载模式（持久项目，org-mode `:tangle` 思路）。
+- [ ] jbang 未安装时 ENOENT 报错可读性。
+  - 现状：babelerrs 为 `Error: spawn jbang ENOENT`，可见但难读。
+  - 方案：提示安装方式；与上方「未安装 JDK 时的报错可读性」同做。
+- [ ] jbang 路径 30s 超时参数化（联动 front-matter 引擎切换条目）。
+- [ ] jbang 路径超时的「重试可利用缓存」提示语。
+  - 归入上方「runCell 重构遗留」的「错误统一收敛到 babelerrs」一起做，避免字符串匹配散落。
 
 ## 体验反馈（2026-12-03）
 

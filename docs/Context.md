@@ -1,44 +1,77 @@
-# 项目名称：Markdown Babel (轻量级文学性编程 VS Code 插件)
+# md-babel 项目说明与索引（Context）
 
-## 1. 开发者画像与学习目标
+> 本文件是项目的简要说明与文档索引，供人与 agent 快速建立上下文。
+> 文末「维护规则」定义了本文件何时必须更新——这是防止本文件过时的锚点。
+> 最后同步：2026-12-07。
 
-- **技术背景**：我是一名**后端开发工程师**，熟悉系统架构、进程管理、标准输入输出流（stdio）及编译型语言概念，但**此前没有写过 VS Code 插件**，同时也是 **TypeScript (TS) 的初学者**。
-- **双轨目标**：
-  1. **工程目标**：开发一款 VS Code 插件，让我在纯文本 Markdown（`.md`）中能像 Emacs `org-mode` 那样，直接点击按钮或按快捷键运行代码块（首发支持 **Rust**），并将运行结果优雅地展示或可选地写回文档。
-  2. **学习目标**：在编写插件的过程中，循序渐进地掌握 **TypeScript 核心语法、异步编程（async/await）及 VS Code Extension API**。
+## 1. 项目是什么
 
-## 2. 需求缘起与核心痛点
+md-babel 是一个文学性编程（Literate Programming）VS Code 扩展：在 Markdown 代码块上方渲染运行入口（CodeLens `▶ Run Cell`，或 Cmd/Ctrl+Enter 运行光标所在代码块），执行代码块并在 Output 面板展示结果、可选写回文档——对标 org-mode babel，同时保持 `.md` 纯文本对 Git 友好。
 
-- 我正在学习 Rust，希望用“文学性编程（Literate Programming）”的方式整理纯文本 Markdown 笔记。
-- 现有的方案均有痛点：Emacs Org-mode 学习与配置成本过高；Jupyter（`.ipynb`）底层是 JSON，对 Git 版本控制极不友好；而 VS Code 官方的 Quarto 插件不支持在 `.qmd` 中单块交互式运行 Rust 代码。
-- 因此，我决定用**最小可行性原则（MVP）**自己造一个轻量轮子，专注解决纯文本 `.md` 里的代码执行痛点。
+现状：支持 Rust（`rustc` 编译运行 + `fn main` 自动拼接）与 Java（JEP 330 单文件源码启动 + `MdBabelMain` 固定类名约定）双语言；0.1.0 vsix 已发布（仓库根 `md-babel-0.1.0.vsix`）。运行环境要求：`rustc` 在 PATH；Java 需 JDK 11+。
 
-## 3. MVP 阶段核心功能范围（从 Rust 切入）
+## 2. 架构速览
 
-第一阶段不追求大而全，只打通以下最小闭环：
+运行管线（一次点击 = 一次 run）：
 
-1. **代码块识别**：在 `.md` 文件中识别 ```` ```rust ```` 代码块，通过 VS Code 的 `CodeLens` 在代码块上方渲染一个 `▶ Run Rust` 按钮（同时绑定执行快捷键）。
-2. **代码提取与执行**：点击运行后，提取该块内的 Rust 代码，通过后端熟悉的“创建临时文件 + 调起系统子进程（`rustc` 编译并运行，或轻量级 `cargo` 脚本执行）”捕获 `stdout` 和 `stderr`。
-3. **结果展示**：在 VS Code 的 Output Channel（输出面板）或块下方的可折叠结果区展示执行输出与编译报错（保持原 `.md` 纯文本的干净，后续再扩展结果写回与 `Tangle` 导出功能）。
-4. **可扩展架构**：在设计代码执行器时，用后端熟悉的“接口/策略模式（Interface）”抽象出 `CodeExecutor`，方便未来平滑接入 Python、Shell 等其他语言。
+```text
+CodeLens / cursorContext（快捷键 + 光标定位）
+  → runCodeCommand
+  → RunContext（贯穿输入→执行→输出的会话上下文：计时；code 可被 pre-run hook 改写。并发去重/取消曾落地后于 runCell 重构移除，见 docs/archive/）
+  → applyPreRunHooks（源码变换钩子链，如 RustMainHook 自动拼接 fn main）
+  → executeCode → language.executor.execute(code)（子进程）
+  → postRunHooks（OutputChannelHook 面板摘要 → OpenChannelHook 弹出 → WriteBackHooks 写回文档）
+```
 
-## 4. 给 AI Agent 的协作指令（请严格遵守）
+关键模块：
 
-在接下来的整个开发过程中，请你扮演我的**“资深前端架构师 + TypeScript 导师”**：
+- `src/languages/`：`codeLanguage.ts`（`CodeLanguage` 接口）、`codeExecutor.ts`（`CodeExecutor` / `ExecutionResult` 接口）、`codeLanguages.ts`（`LANGUAGES` 注册表 + 分发）、`common/childProcess.ts`（共享 `runProcess` / `processErrorMessage`）
+- `src/languages/<lang>/`：语言三件套 language / executor / hook 内聚（`rust/` 三件套已齐；`java/` 暂缺 hook，见 TODO）
+- `src/runCell/`：`RunContext` 与运行编排
+- `src/hooks/`：`preRunHooks`（源码变换）/ `postRunHooks`（outputHooks：面板摘要、弹出、写回）
+- `src/codeDiscoverer/`：代码块解析与 CodeLens
+- `src/commands/`、`src/cursorContext/`：命令层薄壳与快捷键上下文
 
-1. **解释机制，对比后端概念**：在引入 VS Code API（如 `ExtensionContext`、`CodeLensProvider`、`TextDocument`）或 TS 特性（如 `interface`、`Promise`、泛型、结构化类型）时，多用**后端开发熟悉的概念**（如生命周期、依赖注入、接口多态、多线程/协程、进程管道）进行类比解释。
-2. **小步快跑，拒绝黑盒生成**：不要一次性把所有代码全吐给我。按“环境脚手架搭建 -> 跑通 Hello World 命令 -> 实现 CodeLens 按钮 -> 实现文本解析 -> 调起子进程跑通 Rust”的步骤拆解，每次只推进一个小模块。
-3. **代码规范与注释**：提供的 TypeScript 代码必须包含清晰的类型标注，并在关键的 TS 语法糖或 VS Code API 调用处加上简明中文注释，帮助我边写边学。
-4. **引导调试**：每完成一个阶段，明确告诉我如何按 `F5` 启动 Extension Development Host 窗口进行测试，以及如何排查可能出现的报错。
+## 3. 现行约定与不变量
 
----
-**现在，请从第一步开始：向我介绍初始化一个 TypeScript VS Code 插件项目所需的环境准备与目录结构，并带我写出第一个能跑起来的最小入口文件。**
+**Hook 内置原则**：
 
-## 5. 架构原则：内置钩子不做外置配置
+- Hook 是运行模型的内部实现，不面向用户或外部扩展：不做外置配置、动态注册、公开扩展 API；composition root（`createCommands` / `activate`）不显式依赖钩子链。
+- 命令层只表达运行流程中的稳定步骤（如 `applySourceHooks(runContext)`）；具体包含哪些钩子由内部模块的默认数组维护，新增 hook 直接修改数组。
+- 触发重议条件：仅当出现真实需求（用户配置、测试替换、按配置启用）时，才重新考虑暴露为依赖。
+- 设计立场：依赖注入服务于可测试性与明确边界，不为架构对称而过度设计。
 
-- Hook 是 md-babel 运行模型的内部实现，不是面向用户或外部的插件扩展点。
-- 不要把 hook 注册提升为 `createCommands` / `activate` 的显式依赖，也不要为它设计外置配置、动态注册或公开扩展 API。
-- 命令层只需表达运行流程中的稳定步骤，例如 `applySourceHooks(runContext)`；具体包含哪些钩子由内部模块维护。
-- Hook 的职责保持单一：围绕 `RunContext` 做语言惯例处理（例如 Rust 自动拼接 `fn main`），不承载用户可配置行为。
-- 新增 hook 时直接修改内部钩子链的默认数组；只有当出现真实需求（用户配置、测试替换、按配置启用）时，才重新考虑是否暴露为依赖。
-- 依赖注入服务于可测试性和明确的边界，不是为了把所有内部细节都上提到 composition root；避免为了架构对称而过度设计。
+**错误与输出**：
+
+- 失败信息方向上统一收敛到 `ExecutionResult.babelerrs`（string[]）；超时/killed 的 babelerrs 形状为 `["[md-babel] 运行超时"]`（见 `common/childProcess.ts` 的 `processErrorMessage`）。
+- 写回输出围栏不变量：新围栏前缀必须保持 `WriteBackHook.findOutputBlockRange` 的 `startsWith` 唯一可识别；输出块不得进入 `supportedLanguages`（否则输出块会自己渲染 Run 按钮）。
+
+**语言接入模式**：镜像三件套 `<lang>Language` / `<lang>Executor` / `<lang>Hook` 于 `src/languages/<lang>/`，在 `codeLanguages.ts` 的 `LANGUAGES` 数组注册；公共子进程能力复用 `common/childProcess.runProcess`（编译/运行阶段超时由各 executor 自定，如 Rust 编译不限时 + 运行 10s、Java 单文件 10s）。
+
+**Java（JEP 330）约定**：`java MdBabelMain.java` 执行源文件**第一个顶层类**且该类**必须**含 `main`（不是跳过无 main 的类找下一个）；临时文件固定命名 `MdBabelMain.java`，约定块内 `MdBabelMain` 为第一个类且含 main，不做校验。注意：未来若引入 jbang 执行路径，jbang 内部走 javac、强制 public 类名与文件名一致（类名将成为硬约束），该约束随规划落地时生效，见 `docs/TODO-java-jbang-deps.md`。
+
+**风格与流程**：代码注释与输出日志全中文；commit 用 conventional commits 前缀 + 中文描述；实质改动走 review-bot 评审/验收（方案 → 实现 → 验收），被打回时列问题与修改方案交用户决策。
+
+**开发/调试工作流**：
+
+- 构建：`npm run compile`（`tsc -p . && tsc-alias`）；开发用 `npm run watch`。
+- 冒烟：F5 启动 Extension Development Host，在 `demo/demo.md` 人工验证 CodeLens、运行、写回、错误路径（历次落地均以 F5 冒烟清单作为人工验收）。
+- 打包：`npx vsce package`（仓库根已有 `md-babel-0.1.0.vsix`）。
+
+## 4. 文档地图（何时读什么）
+
+| 文档 | 内容 | 何时读 |
+|---|---|---|
+| `docs/Context.md` | 本文件：项目说明与索引 | 冷启动先读 |
+| `docs/TODO.md` | **活跃**待办（规划、排期、落地挂账） | 做规划/排期时 |
+| `docs/TODO-java-jbang-deps.md` | 下一任务的完整简报（//DEPS + jbang 智能分流，方案已定稿、含实测结论） | 实施该任务时通读 |
+| `docs/archive/` | 已完成/冻结条目的原文冻结归档。**如无特殊情况不用关注**，仅追溯历史决策时读 | 很少 |
+| `docs/lang/rust.md` | Rust 能力与环境要求 | 了解语言能力时 |
+| `docs/reviews/` | 评审记录（历史快照，不改写） | 追溯决策时 |
+| `docs/开发手记/` | 教学手记 | 了解设计过程时 |
+
+## 5. 维护规则（防再次过时）
+
+1. 本文件的同步触发点（出现即必须更新对应小节）：新增/移除支持语言；新增/删除 src 顶层模块；运行管线变化；新增或移除 `docs/` 下任何文档（同步第 4 节文档地图）；协作流程变化。
+2. `TODO.md`：条目完成即打 `[x]` 并附落地记录；**归档窗口**：每发布一个版本或每完成一个里程碑后，把 `[x]` 与冻结/暂缓条目整体搬入 `docs/archive/TODO-<年-月>.md`。
+3. 归档原文冻结不改写；归档文件说明头标注各条目来源节名与交叉引用的指向约定。

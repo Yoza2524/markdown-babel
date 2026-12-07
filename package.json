@@ -1,7 +1,8 @@
 {
   "name": "md-babel",
   "displayName": "Markdown Babel",
-  "description": "Run Rust code blocks inside Markdown files.",
+  "description": "Run Rust/Java code blocks inside Markdown files.",
+  "license": "MIT",
   "version": "0.1.0",
   "publisher": "md-babel-learning",
   "engines": {

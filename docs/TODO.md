@@ -2,13 +2,27 @@
 
 > 已完成与冻结条目已归档至 `docs/archive/TODO-2026-12.md`（原文冻结）；如无特殊情况不用关注归档，各文档职责见 `docs/Context.md` 文档地图。
 
+## 输出模型重构（2026-12-08 方案定稿，暂挂——前置依赖「错误统一收敛到 babelerrs」已于 2026-12-08 落地，可启动）
+
+用户定稿的代码块输出模型：`write-back` 未关闭时，每次运行后文档结构恒为——
+
+- ```` ```mdb-result ts=<秒级时间戳> ````：**必有块**。成功=空块（二期做 Rust 尾表达式求值后填充）；失败=babelerrs 摘要（stderr 全文仍只进 Output 面板，不写回）。
+- ```` ```mdb-print ts=<秒级时间戳> ````：**可选打印块**（stdout）。stdout 为空（trim 后）或 `md-babel.print=false` 时不出现，且已存在的 print 块被移除——文档永远反映最近一次运行。
+- 块顺序恒为 result 在前（紧跟代码块）、print 在后；区域从 `endLine+2` 起整段替换（收集「空行 | result 块 | print 块」，遇第一个其他非空行停止）。
+
+定稿决策：空结果=空块；报错写摘要不写 stderr 全文；两步实施——第一步模型框架，第二步 Rust 尾表达式求值（RustMainHook 变换 + 值通道分离，是全案最难点）。
+
+评审定稿（review-bot 2026-12-08 打回后修订）：
+
+- 放弃拆 Result/Print 双 hook（组装权缺口），改为**单个 WriteBackHook 统一组装**：一次扫描、一次计算期望文本、一次 applyEdit，ts 全 run 共享一个值。
+- 失败块摘要内容依赖 babelerrs 质量优化，故先落地「错误统一收敛到 babelerrs」再启动本条。
+- 空行契约：替换文本块间留空行、区域尾补一个空行（保住与后续内容的分隔）；文档末尾插入不加尾空行。
+- 僵尸块边界：区域中段被手写非空行截断→收集停止，其后旧块永久失配不再清理，属接受行为，列入冒烟观察项。
+- 文档联动：`rust.md`/`java.md`「失败时弹出 Output 面板」描述过时需随落地更新；`Context.md` 第 3 节写回不变量改写为「双前缀互不为前缀」表述。
+
 ## runCell 重构遗留（2026-12-07）
 
-- [ ] 错误统一收敛到 `ExecutionResult.babelerrs`（string[]）。
-  - 现状：`RunContext` 构造失败（无编辑器）直接 throw，且 `new RunContext` 位于 runCell 的 try 块之外，异常无人捕获；executor 报错散落在 showErrorMessage 与 babelerrs 两处。
-  - 方案：所有失败路径都构造带 babelerrs 的 ExecutionResult，走统一出口（hooks / Output 面板），命令链路不依赖未捕获异常。
-  - 参考：`src/languages/common/childProcess.ts` 的 `processErrorMessage` 已返回 string[]，形状可沿用。
-  - 附（评审 2026-12-07）：编译失败时 errors 段的 "Command failed: rustc..." 与 stderr 段的 rustc 详细信息重叠，收敛时一并去重。
+- [x] 错误统一收敛到 `ExecutionResult.babelerrs`（string[]）。（2026-12-08 落地：编辑器守卫上移到 runCell 入口（editor 显式传入构造器），RunContext 构造器不再 throw；runCell catch 以 `output ??=` 兜底——保留真实结果仅追加报错，不存在才构造合成失败，补跑 postRunHooks 双层防护不再逃逸，失败统一走 babelerrs → Output 面板，`showErrorMessage` 全部移除；`processErrorMessage` 重构为四分支摘要（超时 / ENOENT / 启动 errno / 退出码）+ 最终兜底，不再含 `String(error)` 全文，与 stderr 重叠消除。内部异常 catch 分支经代码走查验证，F5 不可触发。）
 
 ## Java 运行核心（2026-12-07）
 
@@ -27,9 +41,7 @@
   - 说明：源码模式豁免 public 类名与文件名匹配，单个任意类名 + main 也能运行；但多类且第一个类无 main 时启动失败（错误经 stderr 可见，不会静默）。
   - jbang 路径下为硬约束（2026-12-07 实测）：jbang 内部走 javac，强制 public 类名与文件名一致，不享受 JEP 330 豁免——即单文件路径任意类名可跑，`//DEPS` 路径类必须叫 `MdBabelMain`。
 
-- [ ] 未安装 JDK 时的报错可读性。
-  - 现状：execFile 报 `Error: spawn java ENOENT`，可用但不友好。
-  - 方案：给出「请确认 java 在 PATH 中（java -version 验证）」类提示。
+- [x] 未安装 JDK 时的报错可读性。（2026-12-08 落地：`processErrorMessage` 统一 ENOENT 分支「命令 java 未找到，请确认已安装并在 PATH 中」；为统一泛化文案，未附 `java -version` 验证等语言专属指引。）
 
 - 说明：当前 10 秒超时覆盖「编译 + 运行 + JVM 冷启动」总时长，与 Rust「编译不限时、运行 10 秒」语义不同。
 
@@ -38,12 +50,9 @@
 - [ ] 围栏参数 `md-babel.deps=坐标列表`，与块内 `//DEPS` 合并去重。
 - [ ] md 文件头（front-matter）参数切换 Java 加载方式（jbang / plain / 未来 maven），联动「架构演进」节的「文档级默认配置」「执行器接收语言专属参数」。
 - [ ] 跨块复用（noweb 式块拼接）与项目挂载模式（持久项目，org-mode `:tangle` 思路）。
-- [ ] jbang 未安装时 ENOENT 报错可读性。
-  - 现状：babelerrs 为 `Error: spawn jbang ENOENT`，可见但难读。
-  - 方案：提示安装方式；与上方「未安装 JDK 时的报错可读性」同做。
+- [x] jbang 未安装时 ENOENT 报错可读性。（2026-12-08 与「未安装 JDK」同做，统一泛化文案，未附 jbang 安装方式指引。）
 - [ ] jbang 路径 30s 超时参数化（联动 front-matter 引擎切换条目）。
-- [ ] jbang 路径超时的「重试可利用缓存」提示语。
-  - 归入上方「runCell 重构遗留」的「错误统一收敛到 babelerrs」一起做，避免字符串匹配散落。
+- [x] jbang 路径超时的「重试可利用缓存」提示语。（2026-12-08 落地：超时 babelerrs 为两条 `["[md-babel] 运行超时", "[md-babel] jbang 重试可利用依赖缓存"]`。）
 
 ## 体验反馈（2026-12-03）
 

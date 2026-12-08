@@ -43,7 +43,7 @@ CodeLens / cursorContext（快捷键 + 光标定位）
 
 **错误与输出**：
 
-- 失败信息方向上统一收敛到 `ExecutionResult.babelerrs`（string[]）；超时/killed 的 babelerrs 形状为 `["[md-babel] 运行超时"]`（见 `common/childProcess.ts` 的 `processErrorMessage`）。
+- 失败信息方向上统一收敛到 `ExecutionResult.babelerrs`（string[]），命令链路不依赖未捕获异常：runCell 入口守卫编辑器（editor 显式传入 `RunContext` 构造器），catch 兜底构造/追加 babelerrs 后补跑 postRunHooks（双层防护不再抛出）。babelerrs 形状（见 `common/childProcess.ts` 的 `processErrorMessage`）：killed → `["[md-babel] 运行超时"]`（command 为 jbang 时追加一条缓存提示，共两条）；ENOENT → 未找到提示；其他字符串 errno → 启动失败（errno）；数字退出码 → 失败（退出码 N）。诊断全文只活在 `stderr`，babelerrs 不与 stderr 重叠；失败弹面板由 `OpenChannelHook` 决定（`exitCode !== 0` 或 `write-back=false`，即 write-back 关闭的成功运行现状也会弹面板）。
 - 写回输出围栏不变量：新围栏前缀必须保持 `WriteBackHook.findOutputBlockRange` 的 `startsWith` 唯一可识别；输出块不得进入 `supportedLanguages`（否则输出块会自己渲染 Run 按钮）。
 
 **语言接入模式**：镜像三件套 `<lang>Language` / `<lang>Executor` / `<lang>Hook` 于 `src/languages/<lang>/`，在 `codeLanguages.ts` 的 `LANGUAGES` 数组注册；公共子进程能力复用 `common/childProcess.runProcess`（编译/运行阶段超时由各 executor 自定，如 Rust 编译不限时 + 运行 10s、Java 单文件 10s）。

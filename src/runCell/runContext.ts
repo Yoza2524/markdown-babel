@@ -50,13 +50,10 @@ export class RunContext {
 
   constructor(
   dependencies: RunCellDependencies,
+  editor: vscode.TextEditor,
   codeBlock: CodeBlock
   ) {
-    const editor = vscode.window.activeTextEditor;
-    if (editor === undefined) {
-      void vscode.window.showWarningMessage("请先打开一个 Markdown 文件");
-      throw new Error("请先打开一个 Markdown 文件");
-    }
+    // editor 由 runCell 入口守卫后显式传入（单一来源），构造器不再读全局、不再失败
     this.dependencies = dependencies;
     this.editor = editor;
     this.codeBlock = codeBlock;
@@ -69,10 +66,8 @@ export class RunContext {
       const result = await executeCode(this.codeBlock.languageId, this.code);
       this.output = { result };
     }catch (error) {
-      await vscode.window.showErrorMessage(
-        `[md-babel] 内部异常: ${String(error)}`
-      );
-      this.output = { result: { exitCode: 1, stdout: "", stderr: "", babelerrs: [String(error)] }}
+      // 统一出口：执行期内部异常收敛为 babelerrs，由 postRunHooks 呈现，不再弹窗
+      this.output = { result: { exitCode: 1, stdout: "", stderr: "", babelerrs: [`[md-babel] 内部异常: ${String(error)}`] } };
     }
     finally {
       this.stop();

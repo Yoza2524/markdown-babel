@@ -14,6 +14,14 @@ fn main() {
 println!("我只出现在 Output 面板，不写回文档");
 ```
 
+## 关闭打印块（md-babel.print=false）
+
+预期：stdout 不写回打印块（无 `mdb-print` 块），但 `mdb-result` 空块仍写回；打印内容仍进 Output 面板。
+
+```rust md-babel.print=false
+println!("我只出现在 Output 面板，不写回打印块");
+```
+
 ## 自动拼接 main（无需手写 fn main）
 
 ```rust
@@ -23,7 +31,7 @@ println!("x + 2 = {}", x + 2);
 
 ## 编译错误
 
-预期：babelerrs 为「命令 rustc 失败（退出码 1），诊断详情见 Output 面板」（无临时路径、不与 stderr 重叠），rustc 诊断在 stderr 段；不写回文档。
+预期：babelerrs 为「命令 rustc 失败（退出码 1），诊断详情见 Output 面板」（无临时路径、不与 stderr 重叠），rustc 诊断在 stderr 段；错误摘要写回 `mdb-result` 块（print 块不出现）。
 
 ```rust
 fn main() {
@@ -33,7 +41,7 @@ fn main() {
 
 ## Rust 运行超时（babelerrs 超时提示）
 
-预期：运行 10 秒后超时终止，babelerrs 为 `[md-babel] 运行超时`（单条，无缓存提示）；不写回文档。注意：点击运行会占用 10 秒。
+预期：运行 10 秒后超时终止，babelerrs 为 `[md-babel] 运行超时`（单条，无缓存提示）；错误摘要写回 `mdb-result` 块。注意：点击运行会占用 10 秒。
 
 ```rust
 fn main() {
@@ -55,7 +63,7 @@ public class MdBabelMain {
 
 ## Java 编译错误
 
-预期：babelerrs 为「命令 java 失败（退出码 1），诊断详情见 Output 面板」，javac 诊断在 stderr 段；不写回文档。
+预期：babelerrs 为「命令 java 失败（退出码 1），诊断详情见 Output 面板」，javac 诊断在 stderr 段；错误摘要写回 `mdb-result` 块（print 块不出现）。
 
 ```java
 public class MdBabelMain {
@@ -99,7 +107,7 @@ public class MdBabelMain {
 
 ## Java 依赖坐标错误（jbang 解析失败，错误可见不静默）
 
-预期：babelerrs 为「命令 jbang 失败（退出码 N），诊断详情见 Output 面板」，jbang 解析诊断在 stderr 段；不写回文档。
+预期：babelerrs 为「命令 jbang 失败（退出码 N），诊断详情见 Output 面板」，jbang 解析诊断在 stderr 段；错误摘要写回 `mdb-result` 块（print 块不出现）。
 
 ```java
 //DEPS com.example.nonexistent:no-such-artifact:9.9.9

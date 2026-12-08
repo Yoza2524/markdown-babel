@@ -24,9 +24,8 @@ public class MdBabelMain {
 }
 ```
 
-```mdb-out ts=1796653215
+```mdb-print ts=1796653215
 hello, mdbb!
-
 ```
 
 含 `//DEPS`：自动经 jbang 解析依赖（首次拉包较慢，之后走缓存）：
@@ -43,9 +42,8 @@ public class MdBabelMain {
 }
 ```
 
-```mdb-out ts=1796653361
+```mdb-print ts=1796653361
 {"deps":"ok"}
-
 ```
 
 完整示例（含坏坐标等错误路径）见 [demo/demo.md](../../demo/demo.md)。
@@ -58,7 +56,7 @@ public class MdBabelMain {
 
 ## 错误与输出
 
-- 执行结果写回文档（`md-babel.write-back=false` 关闭），失败时弹出 Output 面板（与 Rust 一致）。
+- 执行结果写回文档（`md-babel.write-back=false` 关闭）：`mdb-result` 结果块必有（成功空块、失败报错摘要），`mdb-print` 打印块可经 `md-babel.print=false` 关闭；失败时同时弹出 Output 面板（与 Rust 一致）。
 - 依赖坐标错误：jbang 解析失败非零退出，错误出现在 Output 面板与 babelerrs，不静默。
 - 运行超时：babelerrs 为 `[md-babel] 运行超时`。
 

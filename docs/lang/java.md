@@ -24,7 +24,7 @@ public class MdBabelMain {
 }
 ```
 
-```md-babel-output md-babel.outputOn=2026-12-07T14:20:15.747Z
+```mdb-out ts=1796653215
 hello, mdbb!
 
 ```
@@ -43,7 +43,7 @@ public class MdBabelMain {
 }
 ```
 
-```md-babel-output md-babel.outputOn=2026-12-07T14:22:41.996Z
+```mdb-out ts=1796653361
 {"deps":"ok"}
 
 ```

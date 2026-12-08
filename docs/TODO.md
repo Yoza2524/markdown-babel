@@ -49,10 +49,7 @@
 
 来源：`docs/开发手记/20261203.md`。
 
-- [ ] 简化输出围栏。
-  - 现状：```` ```md-babel-output md-babel.outputOn=2026-12-03T08:00:00.000Z ```` 名称、键名、时间格式都过长。
-  - 方案：短语言名 + 纯数字时间戳，例如 ```` ```md-out ts=1733220000 ````。
-  - 约束：新围栏前缀必须保持唯一可识别（`WriteBackHook.findOutputBlockRange` 靠 `startsWith` 匹配），且不得进入 `supportedLanguages`（避免输出块自己渲染 Run 按钮）。
+- [x] 简化输出围栏。（2026-12-08 落地：围栏改为 ```` ```mdb-out ts=<秒级时间戳> ````，实现于 `WriteBackHook` 的 `outputFencePrefix` / `createOutputFence`；不兼容旧格式 ```` ```md-babel-output ````，旧块视为普通文本，`demo/demo.md` 与 `docs/lang/java.md` 示例已迁移。前缀唯一可识别、不进 `supportedLanguages` 两不变量保持。）
 
 - [ ] 优化报错展示（与"后续功能"的错误写回、错误分离两项联动，不重复展开）。
   - 现状：非零退出码仅强制弹出 Output 面板，无写回、无编译/运行错误区分。
@@ -112,7 +109,7 @@
 ## 后续功能
 
 - [ ] 支持编译错误和运行错误写回文档。
-  - 现状：仅 stdout 会写回 `md-babel-output`，错误只显示在 Output 面板。
+  - 现状：仅 stdout 会写回 `mdb-out`，错误只显示在 Output 面板。
   - 建议方案：为错误结果提供独立的输出围栏或状态标记，例如 `md-babel-error`，避免把 stderr 混入正常输出。
 
 - [ ] 支持代码块传参并捕获返回结果。

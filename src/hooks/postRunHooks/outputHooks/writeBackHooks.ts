@@ -3,11 +3,12 @@ import { CodeBlock } from "@/codeDiscoverer/codeBlock";
 import { RunContext } from "@/runCell/runContext";
 import { Hook } from "@/hooks/hook";
 
-const outputFencePrefix = "```md-babel-output";
+const outputFencePrefix = "```mdb-out";
 
 function createOutputFence(): string {
-  const outputOn = new Date().toISOString();
-  return `${outputFencePrefix} md-babel.outputOn=${outputOn}`;
+  // 秒级 Unix 时间戳仅作信息展示，块匹配只靠前缀 startsWith
+  const ts = Math.floor(Date.now() / 1000);
+  return `${outputFencePrefix} ts=${ts}`;
 }
 
 /** 将执行结果写回 Markdown。重复执行时替换已有输出块。 */

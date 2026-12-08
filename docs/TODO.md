@@ -2,23 +2,37 @@
 
 > 已完成与冻结条目已归档至 `docs/archive/TODO-2026-12.md`（原文冻结）；如无特殊情况不用关注归档，各文档职责见 `docs/Context.md` 文档地图。
 
-## 输出模型重构（2026-12-08 方案定稿，暂挂——前置依赖「错误统一收敛到 babelerrs」已于 2026-12-08 落地，可启动）
+## 输出模型重构（2026-12-08 方案定稿并经两轮评审，暂挂待启动——前置依赖「错误统一收敛到 babelerrs」已落地）
 
 用户定稿的代码块输出模型：`write-back` 未关闭时，每次运行后文档结构恒为——
 
-- ```` ```mdb-result ts=<秒级时间戳> ````：**必有块**。成功=空块（二期做 Rust 尾表达式求值后填充）；失败=babelerrs 摘要（stderr 全文仍只进 Output 面板，不写回）。
+- ```` ```mdb-result ts=<秒级时间戳> ````：**必有块**。成功=空块（二期做 Rust 尾表达式求值后填充）；失败=babelerrs 摘要，内容即 `babelerrs.join("\n")`（经评审确认无数据缺口：processErrorMessage 四分支产出即摘要，退出码分支文案已含退出码与面板指引，无需附加行）。
 - ```` ```mdb-print ts=<秒级时间戳> ````：**可选打印块**（stdout）。stdout 为空（trim 后）或 `md-babel.print=false` 时不出现，且已存在的 print 块被移除——文档永远反映最近一次运行。
 - 块顺序恒为 result 在前（紧跟代码块）、print 在后；区域从 `endLine+2` 起整段替换（收集「空行 | result 块 | print 块」，遇第一个其他非空行停止）。
 
 定稿决策：空结果=空块；报错写摘要不写 stderr 全文；两步实施——第一步模型框架，第二步 Rust 尾表达式求值（RustMainHook 变换 + 值通道分离，是全案最难点）。
 
-评审定稿（review-bot 2026-12-08 打回后修订）：
+评审定稿（review-bot 2026-12-08 两轮）：
 
-- 放弃拆 Result/Print 双 hook（组装权缺口），改为**单个 WriteBackHook 统一组装**：一次扫描、一次计算期望文本、一次 applyEdit，ts 全 run 共享一个值。
-- 失败块摘要内容依赖 babelerrs 质量优化，故先落地「错误统一收敛到 babelerrs」再启动本条。
+- 放弃拆 Result/Print 双 hook（组装权缺口），改为**单个 WriteBackHook 统一组装**：一次扫描、一次计算期望文本、一次 applyEdit，ts 全 run 共享一个值（result 与 print 块 ts 相同）。
+- `WriteBackHook.supports` 从 `writeBack && exitCode === 0` 改为 `writeBack && output 存在`（成功失败都写）。
+- 失败时「写回 mdb-result 摘要块」与「弹 Output 面板」**并存互不替代**：摘要给文档读者、stderr 全文给面板；OpenChannelHook 语义不动，Context.md 第 3 节改写时保留「失败弹面板由 OpenChannelHook 决定」表述。
+- 空块精确形态：围栏行 + 闭合围栏**相邻两行**（中间无空行）。
 - 空行契约：替换文本块间留空行、区域尾补一个空行（保住与后续内容的分隔）；文档末尾插入不加尾空行。
-- 僵尸块边界：区域中段被手写非空行截断→收集停止，其后旧块永久失配不再清理，属接受行为，列入冒烟观察项。
-- 文档联动：`rust.md`/`java.md`「失败时弹出 Output 面板」描述过时需随落地更新；`Context.md` 第 3 节写回不变量改写为「双前缀互不为前缀」表述。
+- 截断边界新块去向（定稿）：替换/插入点 = 已收集区域起点，写入完整期望区域文本（result + 可选 print）；收集为空（首行即手写行）时在 `endLine+2`（手写行前）插入，与现状行为一致。其后旧块永久失配不再清理（僵尸块），属接受行为，列入冒烟观察项。
+- 内部异常兜底路径（runCell/runContext catch）的 babelerrs 为 `[md-babel] 内部异常: …` 可能含全文而非摘要，失败块**照写可接受**（该路径 F5 不可触发，不加截断逻辑）。
+- 文档联动：`rust.md`/`java.md`「失败时弹出 Output 面板」描述过时需随落地更新；`demo/demo.md` **4 处**「不写回文档」预期说明过时需同步（Rust 编译错误 / Rust 超时 / Java 编译错误 / jbang 坐标错误）；`Context.md` 第 3 节写回不变量改写为「双前缀互不为前缀」表述并保留「输出块不进 supportedLanguages」不变量。
+
+启动第一步的验收清单（F5 冒烟）：
+
+1. 成功 rust 块 → mdb-result 空块（相邻两行）+ mdb-print 块，顺序正确，两块 ts 相同
+2. 失败 rust 块 → mdb-result 块含 babelerrs 摘要（对照 demo 预期说明），print 块不出现且旧 print 块被移除；超时形态逐条对照（Rust 一条 / jbang 两条）
+3. `md-babel.print=false` → 仅 result 块；已有 print 块被移除
+4. stdout 仅空白字符（trim 后空）→ 无 print 块
+5. 同块重复运行 → 区域整段替换不追加；空行契约成立（块间空行、区域尾空行、文档末尾插入无尾空行）
+6. 僵尸块截断：代码块下方插入手写非空行后运行 → 新区域写入手写行前，旧块残留（观察确认行为如方案所述）
+7. `write-back=false` → 两块全不写，失败仍弹面板
+8. java 块（成功/失败）同验证；代码块位于文档末尾（endLine+2 越界）插入正常
 
 ## runCell 重构遗留（2026-12-07）
 

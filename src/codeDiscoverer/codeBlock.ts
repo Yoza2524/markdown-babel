@@ -2,8 +2,6 @@
 export interface CodeBlockOptions {
   /** 是否将结果写回文档。 */
   readonly writeBack: boolean
-  /** 是否写回打印块（stdout）；打印内容仍进 Output 面板。 */
-  readonly print: boolean
 }
 
 /** Markdown 中解析出的代码块。 */
@@ -38,6 +36,5 @@ export function parseCodeBlockOptions(
   return {
     // 默认为true
     writeBack: rawOptions["write-back"] !== "false",
-    print: rawOptions["print"] !== "false",
   };
 }

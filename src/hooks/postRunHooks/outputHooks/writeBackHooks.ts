@@ -3,11 +3,10 @@ import { CodeBlock } from "@/codeDiscoverer/codeBlock";
 import { RunContext } from "@/runCell/runContext";
 import { Hook } from "@/hooks/hook";
 
-const resultFencePrefix = "```mdb-result";
-const printFencePrefix = "```mdb-print";
+const outputFencePrefix = "```mdb-out";
 
-function createFence(prefix: string, ts: number): string {
-  return `${prefix} ts=${ts}`;
+function createOutputFence(ts: number): string {
+  return `${outputFencePrefix} ts=${ts}`;
 }
 
 /** 区域扫描结果：起点恒为闭围栏下一行；endLine 为已收集区域最后一行（无收集时小于 startLine）。 */
@@ -16,10 +15,10 @@ interface OutputRegion {
   endLine: number;
 }
 
-/** 将执行结果写回 Markdown：mdb-result 必有块 + mdb-print 可选打印块。重复执行时输出区域整段替换。 */
+/** 将执行结果写回 Markdown：mdb-out 块必现，失败=报错摘要，成功=stdout。重复执行时输出区域整段替换。 */
 export class WriteBackHook extends Hook {
   supports(context: RunContext): boolean {
-    // 成功与失败都写回：result 块必有，失败时承载 babelerrs 摘要
+    // 成功与失败都写回：块必现，失败时承载报错摘要
     return context.codeBlock.options.writeBack && context.output !== undefined;
   }
 
@@ -28,43 +27,32 @@ export class WriteBackHook extends Hook {
     const { result } = context.output!;
     const { codeBlock } = context;
 
-    // ts 全 run 共享一个值，保证 result 与 print 块一致
     const ts = Math.floor(Date.now() / 1000);
 
-    // result 必有：成功=空块（围栏行与闭合围栏相邻两行），失败=babelerrs 摘要
-    const resultLines = [createFence(resultFencePrefix, ts)];
-    if (result.exitCode !== 0 && result.babelerrs.length > 0) {
-      resultLines.push(...result.babelerrs.join("\n").split("\n"));
-    }
-    resultLines.push("```");
-
-    // print 可选：参数开启且 stdout 非空（trim 后）才写；空或不写时旧 print 块随整段替换消失
-    let printLines: string[] | undefined;
-    if (codeBlock.options.print && result.stdout.trim().length > 0) {
-      // 剥掉尾部换行，避免 println 的 \n 在闭合围栏前多出一个空行
+    // 块内容：失败=babelerrs 摘要；成功=stdout（剥尾部换行，空 stdout 保留空块）
+    const outLines = [createOutputFence(ts)];
+    if (result.exitCode !== 0) {
+      if (result.babelerrs.length > 0) {
+        outLines.push(...result.babelerrs.join("\n").split("\n"));
+      }
+    } else {
       const stdout = result.stdout.replace(/\n+$/, "");
-      printLines = [createFence(printFencePrefix, ts), ...stdout.split("\n"), "```"];
+      if (stdout.length > 0) {
+        outLines.push(...stdout.split("\n"));
+      }
     }
+    outLines.push("```");
 
-    await this.writeOutputRegion(
-      context.editor.document,
-      codeBlock,
-      resultLines,
-      printLines
-    );
+    await this.writeOutputRegion(context.editor.document, codeBlock, outLines);
   }
 
   private async writeOutputRegion(
     document: vscode.TextDocument,
     codeBlock: CodeBlock,
-    resultLines: string[],
-    printLines: string[] | undefined
+    outLines: string[]
   ): Promise<void> {
-    // 期望区域文本：以空行起（与代码块闭围栏分隔），result 在前、print 在后，块间空行分隔
-    const regionLines = ["", ...resultLines];
-    if (printLines !== undefined) {
-      regionLines.push("", ...printLines);
-    }
+    // 期望区域文本：以空行起（与代码块闭围栏分隔）
+    const regionLines = ["", ...outLines];
 
     const region = collectOutputRegion(document, codeBlock);
     const edit = new vscode.WorkspaceEdit();
@@ -104,7 +92,7 @@ export class WriteBackHook extends Hook {
   }
 }
 
-/** 从代码块闭围栏下一行起，收集连续的「空行 | mdb-result 块 | mdb-print 块」，遇第一个其他非空行停止。 */
+/** 从代码块闭围栏下一行起，收集连续的「空行 | mdb-out 块」，遇第一个其他非空行停止。 */
 function collectOutputRegion(
   document: vscode.TextDocument,
   codeBlock: CodeBlock
@@ -135,16 +123,13 @@ function collectOutputRegion(
   return { startLine, endLine };
 }
 
-/** 若该行是 mdb-result / mdb-print 开围栏，返回其闭合围栏行号；其余（含找不到闭合的坏块）返回 undefined。 */
+/** 若该行是 mdb-out 开围栏，返回其闭合围栏行号；其余（含找不到闭合的坏块）返回 undefined。 */
 function findOutputBlockEnd(
   document: vscode.TextDocument,
   fenceLine: number
 ): number | undefined {
   const text = document.lineAt(fenceLine).text.trim();
-  if (
-    !text.startsWith(resultFencePrefix) &&
-    !text.startsWith(printFencePrefix)
-  ) {
+  if (!text.startsWith(outputFencePrefix)) {
     return undefined;
   }
 

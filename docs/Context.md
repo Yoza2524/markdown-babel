@@ -2,7 +2,7 @@
 
 > 本文件是项目的简要说明与文档索引，供人与 agent 快速建立上下文。
 > 文末「维护规则」定义了本文件何时必须更新——这是防止本文件过时的锚点。
-> 最后同步：2026-12-07。
+> 最后同步：2026-12-08。
 
 ## 1. 项目是什么
 
@@ -43,8 +43,8 @@ CodeLens / cursorContext（快捷键 + 光标定位）
 
 **错误与输出**：
 
-- 失败信息方向上统一收敛到 `ExecutionResult.babelerrs`（string[]），命令链路不依赖未捕获异常：runCell 入口守卫编辑器（editor 显式传入 `RunContext` 构造器），catch 兜底构造/追加 babelerrs 后补跑 postRunHooks（双层防护不再抛出）。babelerrs 形状（见 `common/childProcess.ts` 的 `processErrorMessage`）：killed → `["[md-babel] 运行超时"]`（command 为 jbang 时追加一条缓存提示，共两条）；ENOENT → 未找到提示；其他字符串 errno → 启动失败（errno）；数字退出码 → 失败（退出码 N）。诊断全文只活在 `stderr`，babelerrs 不与 stderr 重叠；失败弹面板由 `OpenChannelHook` 决定（`exitCode !== 0` 或 `write-back=false`，即 write-back 关闭的成功运行现状也会弹面板）。
-- 写回输出模型（单个 `WriteBackHook` 统一组装，一次扫描、一次 applyEdit，ts 全 run 共享）：`mdb-result` 必有块在前（成功=空块即相邻两行，失败=babelerrs 摘要即 `join("\n")`），`mdb-print` 可选打印块在后（stdout trim 后为空或 `md-babel.print=false` 时不出现且旧块被移除；stdout 末尾空行不保留——围栏块内无法干净表达末尾空行，属有意取舍）；输出区域自代码块闭围栏下一行起整段替换。写回不变量：双前缀互不为对方前缀且与支持语言无前缀冲突（`startsWith` 唯一可识别）；输出块不得进入 `supportedLanguages`（否则输出块会自己渲染 Run 按钮）。写回摘要块与弹面板并存互不替代（摘要给文档读者，stderr 全文给面板）。
+- 失败信息方向上统一收敛到 `ExecutionResult.babelerrs`（string[]），命令链路不依赖未捕获异常：runCell 入口守卫编辑器（editor 显式传入 `RunContext` 构造器），catch 兜底构造/追加 babelerrs 后补跑 postRunHooks（双层防护不再抛出）。babelerrs 形状（见 `common/childProcess.ts` 的 `processErrorMessage`）：killed → `["[md-babel] 运行超时"]`（command 为 jbang 时追加一条缓存提示，共两条）；ENOENT → 未找到提示；其他字符串 errno → 启动失败（errno）；数字退出码 → 失败（退出码 N）。诊断全文只活在 `stderr`，babelerrs 不与 stderr 重叠。面板是否弹出由 `OpenChannelHook` 决定（仅 `write-back=false` 时弹出；写回开启时失败不弹，stderr 全文手动打开面板查看）。
+- 写回输出模型（单个 `WriteBackHook` 统一组装，一次扫描、一次 applyEdit）：`write-back` 开启时代码块下方**固定有一个 `mdb-out` 块**——失败=babelerrs 摘要（`join("\n")`），成功=stdout（末尾空行不保留，围栏块内无法干净表达末尾空行；空 stdout 保留空块）；输出区域自代码块闭围栏下一行起整段替换。写回不变量：围栏前缀 `startsWith` 唯一可识别（与支持语言无冲突）；输出块不得进入 `supportedLanguages`（否则输出块会自己渲染 Run 按钮）。失败**不自动弹面板**（摘要已落文档，stderr 全文手动打开面板查看）；`write-back=false` 时面板是唯一输出面，仍自动弹出。
 
 **语言接入模式**：镜像三件套 `<lang>Language` / `<lang>Executor` / `<lang>Hook` 于 `src/languages/<lang>/`，在 `codeLanguages.ts` 的 `LANGUAGES` 数组注册；公共子进程能力复用 `common/childProcess.runProcess`（编译/运行阶段超时由各 executor 自定，如 Rust 编译不限时 + 运行 10s、Java 单文件 10s）。
 

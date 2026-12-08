@@ -24,7 +24,7 @@ public class MdBabelMain {
 }
 ```
 
-```mdb-print ts=1796653215
+```mdb-out ts=1796653215
 hello, mdbb!
 ```
 
@@ -42,7 +42,7 @@ public class MdBabelMain {
 }
 ```
 
-```mdb-print ts=1796653361
+```mdb-out ts=1796653361
 {"deps":"ok"}
 ```
 
@@ -56,7 +56,7 @@ public class MdBabelMain {
 
 ## 错误与输出
 
-- 执行结果写回文档（`md-babel.write-back=false` 关闭）：`mdb-result` 结果块必有（成功空块、失败报错摘要），`mdb-print` 打印块可经 `md-babel.print=false` 关闭；失败时同时弹出 Output 面板（与 Rust 一致）。
+- 执行结果写回文档（`md-babel.write-back=false` 关闭）：`mdb-out` 块必有——成功写 stdout（空 stdout 保留空块），失败写报错摘要；stderr 全文在 Output 面板查看（与 Rust 一致，不自动弹出）。
 - 依赖坐标错误：jbang 解析失败非零退出，错误出现在 Output 面板与 babelerrs，不静默。
 - 运行超时：babelerrs 为 `[md-babel] 运行超时`。
 

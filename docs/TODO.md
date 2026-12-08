@@ -1,32 +1,7 @@
 # Markdown Babel TODO
 
-> 已完成与冻结条目已归档至 `docs/archive/TODO-2026-12.md`（原文冻结）；如无特殊情况不用关注归档，各文档职责见 `docs/Context.md` 文档地图。
-
-## 输出模型（2026-12-08 定稿落地：单块 mdb-out 必现；尾表达式求值评估后取消）
-
-用户定稿的代码块输出模型：`write-back` 未关闭时，每次运行后代码块下方**固定有一个 ```` ```mdb-out ts=<秒级时间戳> ```` 块**——
-
-- 失败：块内写 babelerrs 摘要（`babelerrs.join("\n")`；stderr 全文仍只进 Output 面板，不写回，失败**不自动弹面板**）。
-- 成功：块内写 stdout（末尾空行剥掉，围栏块内无法干净表达末尾空行；空 stdout 保留空块）。
-- `md-babel.print` 参数取消（想完全不写回用 `md-babel.write-back=false`）。
-- 区域从 `endLine+2` 起整段替换（收集「空行 | mdb-out 块」，遇第一个其他非空行停止）；区域收集遇手写行截断→新区域写手写行前，其后旧块永久失配不再清理（僵尸块），属接受行为。
-
-尾表达式求值（原规划的「第二步」）：**评估后取消**——Rust 原生 `fn main() -> Termination`（1.61+）的返回值只影响退出码（`Result` 的 Err 走 stderr），没有「把返回值送到 stdout」的原生通道；无论模拟方案（整体包裹 + stdout 标记行 / 自定义 Termination `report()` + 临时文件 env）都为学习场景引入值通道分离的复杂度，收益不成比例。评审定稿中仍然有效的机制沉淀：失败写回（babelerrs 摘要）、块必现语义、区域整段替换、空行契约、僵尸块边界，均已并入上方单块模型落地。
-
-落地记录（2026-12-08）：双围栏（mdb-result/mdb-print）合并回单块 `mdb-out`；单个 `WriteBackHook` 统一组装（区域收集遇手写行/坏块保守停止、期望文本一次 applyEdit）；`supports` 保持 `writeBack && output 存在`（成败都写）；`CodeBlockOptions` 收敛回仅 `writeBack`。文档同步：`Context.md` 第 3 节输出模型、`rust.md`/`java.md` 写回描述、`demo.md` 4 处预期说明 + 移除 `print=false` 示例、`java.md` 示例块迁移 `mdb-out`。编译零错误；F5 冒烟按下方清单人工执行。
-
-验收清单（F5 冒烟）：
-
-1. 成功 rust 块 → mdb-out 块含 stdout（`println` 无尾空行）；同块重复运行 → 整段替换不追加
-2. 失败 rust 块 → mdb-out 块含报错摘要（对照 demo 预期说明）；超时形态对照（Rust 一条 / jbang 两条）
-3. 空 stdout 成功块（如仅 `let x = 1;`）→ 空 mdb-out 块（围栏行与闭合围栏相邻）
-4. `write-back=false` → 无块，弹面板（面板是唯一输出面）；写回开启时失败**不弹面板**
-5. java 块（成功/失败）同验证；代码块位于文档末尾（endLine+2 越界）插入正常
-6. 僵尸块截断观察：代码块下方插入手写非空行后运行 → 新区域写入手写行前，旧块残留
-
-## runCell 重构遗留（2026-12-07）
-
-- [x] 错误统一收敛到 `ExecutionResult.babelerrs`（string[]）。（2026-12-08 落地：编辑器守卫上移到 runCell 入口（editor 显式传入构造器），RunContext 构造器不再 throw；runCell catch 以 `output ??=` 兜底——保留真实结果仅追加报错，不存在才构造合成失败，补跑 postRunHooks 双层防护不再逃逸，失败统一走 babelerrs → Output 面板，`showErrorMessage` 全部移除；`processErrorMessage` 重构为四分支摘要（超时 / ENOENT / 启动 errno / 退出码）+ 最终兜底，不再含 `String(error)` 全文，与 stderr 重叠消除。内部异常 catch 分支经代码走查验证，F5 不可触发。）
+> 已完成与冻结/暂缓条目归档至 `docs/archive/TODO-2026-12.md`（原文冻结）；如无特殊情况不用关注归档，各文档职责见 `docs/Context.md` 文档地图。
+> 输出相关条目已于 2026-12-08 第二批归档（单块 mdb-out 模型、错误收敛、围栏简化、错误写回、报错展示暂缓项等）；现行输出模型以 `docs/Context.md` 第 3 节为准。
 
 ## Java 运行核心（2026-12-07）
 
@@ -58,15 +33,6 @@
 - [ ] jbang 路径 30s 超时参数化（联动 front-matter 引擎切换条目）。
 - [x] jbang 路径超时的「重试可利用缓存」提示语。（2026-12-08 落地：超时 babelerrs 为两条 `["[md-babel] 运行超时", "[md-babel] jbang 重试可利用依赖缓存"]`。）
 
-## 体验反馈（2026-12-03）
-
-来源：`docs/开发手记/20261203.md`。
-
-- [x] 简化输出围栏。（2026-12-08 落地：围栏改为 ```` ```mdb-out ts=<秒级时间戳> ````，实现于 `WriteBackHook` 的 `outputFencePrefix` / `createOutputFence`；不兼容旧格式 ```` ```md-babel-output ````，旧块视为普通文本，`demo/demo.md` 与 `docs/lang/java.md` 示例已迁移。前缀唯一可识别、不进 `supportedLanguages` 两不变量保持。）
-
-- [ ] 优化报错展示（错误写回已于 2026-12-08 随输出模型落地；与"后续功能"的错误分离项联动，不重复展开）。
-  - 现状：非零退出码时 babelerrs 摘要已写回 `mdb-out` 块，但无编译/运行错误区分（rustc/jbang 诊断全文只在面板，不自动弹出）。
-
 ## 架构演进
 
 - [ ] 语言专属参数解析。
@@ -84,15 +50,6 @@
   - 语言作用域：支持 `md-babel.rust.*` 之类的语言前缀键（对应 org 的 `header-args:rust`），与语言专属参数解析联动。
   - 实现位置：`parseCodeBlocks` 预扫描文档头得到 raw 默认值，与块级 raw options 合并（`{...docDefaults, ...blockRaw}`）后再走 `parseCodeBlockOptions`；纯解析层改动，executor 与 hooks 无感知。
   - 边界：文档头扫描不得产出可执行代码块（front-matter 天然不在 `supportedLanguages` 内）；front-matter 不存在时行为完全退回现状。
-
-- [ ] 语言专属输出钩子。
-  - 目标：在全局输出钩子基础上，允许每种语言追加或覆盖自己的 hooks。
-  - 方案：`CodeLanguage` 增加可选的 `outputHooks`，缺省使用全局钩子链。
-  - 组合方式：
-    1. 全局 hooks 提供通用行为，例如 Output 面板展示、stdout 写回。
-    2. 语言 hooks 处理语言差异，例如 rustc 错误转换、Python traceback 格式化。
-    3. 执行时按“全局 hooks + 语言 hooks”的顺序调用，或由语言提供组合器决定顺序。
-  - 约束：避免每种语言重复实现 WriteBackHook、OutputChannelHook 等通用能力。
 
 - [ ] 语言内容统一收敛到 `languages` 目录。
   - 目标：与具体语言相关的解析、参数、执行器、hooks 和配置都放在 `src/languages/<language>/`。
@@ -121,17 +78,14 @@
 
 ## 后续功能
 
-- [x] 支持编译错误和运行错误写回文档。（2026-12-08 落地：失败时 babelerrs 摘要写回 `mdb-out` 块，与成功 stdout 共用同一必现块，不再需要独立 `md-babel-error` 围栏；stderr 全文仍只进 Output 面板。若未来想要 stderr 全文写回，另开任务。）
-
 - [ ] 支持代码块传参并捕获返回结果。
-  - 现状：执行器只接收源码，不接收用户参数；返回结果通过 stdout/exit code 体现。
+  - 现状：执行器只接收源码，不接收用户参数；返回结果通过 stdout/exit code 体现（stdout 已可写回 `mdb-out` 块）。
   - 可选方案：
     1. `md-babel.argv-json=["1","2"]`：把 JSON 数组解析为子进程 argv。
     2. `md-babel.env-json={"KEY":"value"}`：把 JSON 对象注入子进程环境变量。
     3. `md-babel.stdin=text`：向子进程 stdin 写入内容。
-  - 返回结果：stdout 已可写回文档；后续可增加 `exit-code`、`stderr` 的结构化写回。
+  - 说明：错误写回已随输出模型落地（见归档）；`exit-code`、`stderr` 的结构化写回如有需要另开任务。
 
-- [ ] 优化错误输出展示，将 rustc 编译错误和运行时 stderr 分开显示。
 - [ ] 支持通过配置选择 `rustc` 或 `cargo` 执行方式。
 - [ ] 支持更多语言的 `CodeExecutor` 策略接口。
 - [ ] 完善单元测试和集成测试。

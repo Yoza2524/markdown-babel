@@ -34,6 +34,8 @@
 
 ## 依赖 & 构建
 
+> 开发环境：Node v22.23.5
+
 ```shell
 npm install
 npm run compile

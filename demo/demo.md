@@ -23,9 +23,21 @@ println!("x + 2 = {}", x + 2);
 
 ## 编译错误
 
+预期：babelerrs 为「命令 rustc 失败（退出码 1），诊断详情见 Output 面板」（无临时路径、不与 stderr 重叠），rustc 诊断在 stderr 段；不写回文档。
+
 ```rust
 fn main() {
     let x: i32 = "string";
+}
+```
+
+## Rust 运行超时（babelerrs 超时提示）
+
+预期：运行 10 秒后超时终止，babelerrs 为 `[md-babel] 运行超时`（单条，无缓存提示）；不写回文档。注意：点击运行会占用 10 秒。
+
+```rust
+fn main() {
+    loop {}
 }
 ```
 
@@ -42,6 +54,8 @@ public class MdBabelMain {
 ```
 
 ## Java 编译错误
+
+预期：babelerrs 为「命令 java 失败（退出码 1），诊断详情见 Output 面板」，javac 诊断在 stderr 段；不写回文档。
 
 ```java
 public class MdBabelMain {
@@ -84,6 +98,8 @@ public class MdBabelMain {
 ```
 
 ## Java 依赖坐标错误（jbang 解析失败，错误可见不静默）
+
+预期：babelerrs 为「命令 jbang 失败（退出码 N），诊断详情见 Output 面板」，jbang 解析诊断在 stderr 段；不写回文档。
 
 ```java
 //DEPS com.example.nonexistent:no-such-artifact:9.9.9
